@@ -38,6 +38,16 @@ from connectors import (
 )
 from orchestrator import breaker as agent_breaker, generate_agent_code, route_score
 from patch_service import apply_candidate, build_candidate, read_history, validate_candidate, validate_code_text
+from quantumflow_core import (
+    CommandRunner,
+    ExecutionPolicy,
+    ProjectPipeline,
+    ToolCallingAgent,
+    VisionEngine,
+    Workspace,
+    build_default_registry,
+)
+from quantumflow_core.project_pipeline import Artifact
 from storage import SnapshotStore
 
 
@@ -144,6 +154,12 @@ clients: List[WebSocket] = []
 peer_sessions: Dict[int, Dict[str, Any]] = {}
 run_lock = asyncio.Lock()
 store = SnapshotStore(ROOT / "quantumflow.db")
+runtime_workspace = Workspace(ROOT)
+runtime_policy = ExecutionPolicy.from_env(ROOT)
+runtime_runner = CommandRunner(runtime_workspace, runtime_policy)
+project_pipeline = ProjectPipeline(runtime_workspace)
+vision_engine = VisionEngine(ROOT)
+tool_registry = build_default_registry(runtime_workspace, runtime_policy)
 patch_candidates: Dict[str, Dict[str, Any]] = {}
 auto_dispatch_task: asyncio.Task | None = None
 auto_dispatch_requested = False
@@ -686,6 +702,302 @@ async def snapshot() -> Dict[str, Any]:
 async def agents_health() -> Dict[str, Any]:
     """Live orchestrator health: per-agent success rate, load, breaker state."""
     return {"ok": True, "agents": agent_breaker.snapshot()}
+
+
+def extract_json_object(text: str) -> Dict[str, Any]:
+    stripped = str(text or "").strip()
+    if stripped.startswith("```"):
+        lines = stripped.splitlines()
+        if lines and lines[0].startswith("```"):
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        stripped = "\n".join(lines).strip()
+    start = stripped.find("{")
+    end = stripped.rfind("}")
+    if start < 0 or end <= start:
+        raise ValueError("Planner response did not contain a JSON object.")
+    data = json.loads(stripped[start : end + 1])
+    if not isinstance(data, dict):
+        raise ValueError("Planner response must be a JSON object.")
+    return data
+
+
+def llm_tool_planner(
+    agent_id: str,
+    goal: str,
+    tools: List[Dict[str, Any]],
+    steps: List[Any],
+) -> Dict[str, Any]:
+    from LLM import invoke_agent
+
+    observations = [
+        {
+            "tool": step.tool,
+            "ok": step.ok,
+            "result": json.dumps(step.result, ensure_ascii=False)[:1800],
+        }
+        for step in steps[-8:]
+    ]
+    prompt = f"""你是 QuantumFlow 的 {agent_id} Agent。你正在通过工具完成真实工程任务，而不是只回答问题。
+
+目标：
+{goal}
+
+可用工具：
+{json.dumps(tools, ensure_ascii=False)}
+
+已执行观察：
+{json.dumps(observations, ensure_ascii=False)}
+
+只输出一个 JSON 对象，不能输出 Markdown：
+{{"actions":[{{"tool":"工具名","arguments":{{}}}}]}}
+或
+{{"final":"任务完成说明"}}
+
+规则：
+- 每次最多提出 4 个 action。
+- 修改文件优先使用 workspace.write。
+- 需要安装、构建、测试、启动或调用业务 CLI 时使用 command.run 或 project.verify。
+- 对生成项目必须运行验证；不能仅凭代码看起来正确就宣布完成。
+- 不读取或输出 API Key、Token、密码、私钥。
+- 默认 cwd 为项目工作区相对路径，命令优先传数组。
+"""
+    return extract_json_object(invoke_agent(agent_id, prompt))
+
+
+def record_runtime_tool_log(agent_id: str, tool_name: str, arguments: Dict[str, Any], result: Any) -> None:
+    payload = json.dumps(arguments, ensure_ascii=False, default=str)
+    outcome = json.dumps(result, ensure_ascii=False, default=str)
+    store.record_task_log(
+        None,
+        agent_id or "runtime",
+        "Tool Runtime",
+        f"tool:{tool_name}",
+        payload[:900],
+        outcome[-1200:],
+        status="ok" if isinstance(result, dict) and result.get("ok") else "failed",
+    )
+
+
+@app.get("/api/runtime/capabilities")
+async def runtime_capabilities() -> Dict[str, Any]:
+    capabilities = await asyncio.to_thread(runtime_runner.capabilities)
+    from Model import profile_for_agent, resolve_provider_base_url, resolve_provider_key
+    from cc_switch_config import load_codex_provider_config
+
+    profile = profile_for_agent("master")
+    provider_config = load_codex_provider_config()
+    llm = {
+        "model": profile.model,
+        "provider_kind": profile.provider,
+        "provider": provider_config.name if provider_config else "environment",
+        "base_url": resolve_provider_base_url(profile.provider, "master"),
+        "has_api_key": bool(resolve_provider_key(profile.provider, "master")),
+    }
+    return {
+        "ok": True,
+        "runtime": {
+            **capabilities,
+            "python": sys.executable,
+            "policy": {
+                "workspace_root": str(runtime_policy.workspace_root),
+                "allow_shell": runtime_policy.allow_shell,
+                "allow_dependency_install": runtime_policy.allow_dependency_install,
+            },
+        },
+        "llm": llm,
+        "vision": vision_engine.capabilities(),
+        "tools": tool_registry.list_tools(),
+    }
+
+
+@app.get("/api/runtime/tools")
+async def runtime_tools() -> Dict[str, Any]:
+    return {"ok": True, "tools": tool_registry.list_tools()}
+
+
+@app.post("/api/runtime/tools/execute")
+async def runtime_execute_tool(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    name = str(payload.get("name") or payload.get("tool") or "").strip()
+    arguments = payload.get("arguments") or {}
+    agent_id = str(payload.get("agent_id") or "runtime")
+    if not name:
+        raise HTTPException(status_code=400, detail="Tool name is required.")
+    if not isinstance(arguments, dict):
+        raise HTTPException(status_code=400, detail="Tool arguments must be an object.")
+    result = await asyncio.to_thread(tool_registry.execute, name, arguments)
+    body = result.to_dict()
+    record_runtime_tool_log(agent_id, name, arguments, body)
+    return body
+
+
+@app.post("/api/runtime/command")
+async def runtime_command(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    command = payload.get("command")
+    if not command:
+        raise HTTPException(status_code=400, detail="command is required.")
+    arguments = {
+        "command": command,
+        "cwd": payload.get("cwd") or ".",
+        "timeout": payload.get("timeout"),
+        "shell": bool(payload.get("shell", False)),
+        "shell_name": payload.get("shell_name"),
+        "env": payload.get("env") or {},
+    }
+    result = await asyncio.to_thread(tool_registry.execute, "command.run", arguments)
+    body = result.to_dict()
+    record_runtime_tool_log(
+        str(payload.get("agent_id") or "runtime"),
+        "command.run",
+        arguments,
+        body,
+    )
+    return body
+
+
+@app.post("/api/runtime/vision/inspect")
+async def runtime_vision_inspect(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    image_path = str(payload.get("image_path") or "").strip()
+    if not image_path:
+        raise HTTPException(status_code=400, detail="image_path is required.")
+    result = await asyncio.to_thread(
+        tool_registry.execute,
+        "vision.inspect",
+        {"image_path": image_path},
+    )
+    return result.to_dict()
+
+
+@app.post("/api/runtime/assets/upload")
+async def runtime_upload_asset(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    filename = str(payload.get("filename") or "upload.png").strip()
+    encoded = str(payload.get("data_base64") or "").strip()
+    if not encoded:
+        raise HTTPException(status_code=400, detail="data_base64 is required.")
+    if encoded.startswith("data:"):
+        _, _, encoded = encoded.partition(",")
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid base64 image: {exc}") from exc
+    if len(raw) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image exceeds the 20 MB upload limit.")
+    suffix = Path(filename).suffix.lower()
+    if suffix not in {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}:
+        raise HTTPException(status_code=400, detail="Unsupported image type.")
+    safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "-", Path(filename).stem).strip("-")[:48] or "image"
+    target_dir = ROOT / "artifacts" / "uploads"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    target = target_dir / f"{datetime.now():%Y%m%d-%H%M%S}-{safe_stem}{suffix}"
+    target.write_bytes(raw)
+    return {
+        "ok": True,
+        "path": target.relative_to(ROOT).as_posix(),
+        "bytes": len(raw),
+        "filename": target.name,
+    }
+
+
+@app.post("/api/runtime/vision/detect")
+async def runtime_vision_detect(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    image_path = str(payload.get("image_path") or "").strip()
+    if not image_path:
+        raise HTTPException(status_code=400, detail="image_path is required.")
+    arguments = {
+        "image_path": image_path,
+        "model_path": payload.get("model_path"),
+        "confidence": payload.get("confidence", 0.25),
+        "save_annotated": payload.get("save_annotated", True),
+    }
+    result = await asyncio.to_thread(tool_registry.execute, "vision.detect", arguments)
+    return result.to_dict()
+
+
+@app.post("/api/runtime/vision/ocr")
+async def runtime_vision_ocr(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    image_path = str(payload.get("image_path") or "").strip()
+    if not image_path:
+        raise HTTPException(status_code=400, detail="image_path is required.")
+    arguments = {
+        "image_path": image_path,
+        "min_confidence": payload.get("min_confidence", 0.5),
+        "language": payload.get("language", "auto"),
+    }
+    result = await asyncio.to_thread(tool_registry.execute, "vision.ocr", arguments)
+    body = result.to_dict()
+    record_runtime_tool_log(
+        str(payload.get("agent_id") or "vision"),
+        "vision.ocr",
+        arguments,
+        body,
+    )
+    return body
+
+
+@app.post("/api/runtime/verify")
+async def runtime_verify_project(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    project_path = str(payload.get("project_path") or "").strip()
+    if not project_path:
+        raise HTTPException(status_code=400, detail="project_path is required.")
+    arguments = {
+        "project_path": project_path,
+        "allow_install": payload.get("allow_install"),
+        "timeout": payload.get("timeout"),
+    }
+    result = await asyncio.to_thread(tool_registry.execute, "project.verify", arguments)
+    body = result.to_dict()
+    record_runtime_tool_log(
+        str(payload.get("agent_id") or "tester"),
+        "project.verify",
+        arguments,
+        body,
+    )
+    return body
+
+
+@app.post("/api/runtime/agents/run")
+async def runtime_agent_run(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    goal = str(payload.get("goal") or payload.get("task") or "").strip()
+    if not goal:
+        raise HTTPException(status_code=400, detail="goal is required.")
+    agent_id = str(payload.get("agent_id") or "master")
+    if agent_id not in runtime.agents:
+        raise HTTPException(status_code=400, detail=f"Unknown agent: {agent_id}")
+    max_steps = max(1, min(int(payload.get("max_steps") or 12), 24))
+    actions = payload.get("actions")
+    if actions is not None and not isinstance(actions, list):
+        raise HTTPException(status_code=400, detail="actions must be an array.")
+    agent = ToolCallingAgent(
+        agent_id,
+        tool_registry,
+        max_steps=max_steps,
+        stop_on_error=bool(payload.get("stop_on_error", True)),
+    )
+    if actions:
+        run_result = await asyncio.to_thread(agent.run_actions, goal, actions)
+    else:
+        run_result = await asyncio.to_thread(
+            agent.run,
+            goal,
+            lambda current_goal, tools, steps: llm_tool_planner(
+                agent_id,
+                current_goal,
+                tools,
+                steps,
+            ),
+        )
+    body = run_result.to_dict()
+    store.record_task_log(
+        None,
+        agent_id,
+        runtime.agents[agent_id].role,
+        "tool_agent_run",
+        goal,
+        json.dumps(body, ensure_ascii=False, default=str)[-1800:],
+        status="ok" if body["ok"] else "failed",
+    )
+    return body
 
 
 @app.get("/api/history")
@@ -2804,8 +3116,8 @@ async def execute_collaborative_dev_task(task: Any) -> None:
     backend.status = AgentStatus.WORKING
     frontend.current_task_id = task.id
     backend.current_task_id = task.id
-    frontend.x, frontend.y = 560, 240
-    backend.x, backend.y = 1000, 180
+    frontend.x, frontend.y = 260, 176
+    backend.x, backend.y = 1230, 176
     runtime.record("parallel_dev", "frontend", "前端 Agent 编写业务页面、交互和状态流。", task.id)
     runtime.record("parallel_dev", "backend", "后端 Agent 编写 API、数据模型和运行服务。", task.id)
     store.record_task_log(task.id, "frontend", frontend.role, "parallel_dev_started", task.title, "UI branch")
@@ -2832,7 +3144,7 @@ async def execute_collaborative_dev_task(task: Any) -> None:
 
     tester.status = AgentStatus.WORKING
     tester.current_task_id = task.id
-    tester.x, tester.y = 1185, 160
+    tester.x, tester.y = 1230, 438
     runtime.record("qa_started", "tester", "测试 Agent 执行语法、结构和可运行性校验。", task.id)
     store.record_task_log(task.id, "tester", tester.role, "qa_started", "frontend+backend artifacts", "integration test")
     await broadcast({"kind": "snapshot", "data": runtime_snapshot()})
@@ -2840,7 +3152,7 @@ async def execute_collaborative_dev_task(task: Any) -> None:
 
     reviewer.status = AgentStatus.WORKING
     reviewer.current_task_id = task.id
-    reviewer.x, reviewer.y = 1110, 345
+    reviewer.x, reviewer.y = 260, 438
     tester.status = AgentStatus.DONE
     tester.current_task_id = None
     runtime.record("review_arbitration", "reviewer", "Reviewer 组织讨论，确认代码可整合后交给负责人打包。", task.id)
@@ -2848,7 +3160,7 @@ async def execute_collaborative_dev_task(task: Any) -> None:
     await broadcast({"kind": "snapshot", "data": runtime_snapshot()})
     await asyncio.sleep(0.6)
 
-    delivery = build_project_delivery(task.id, task.title)
+    delivery = await asyncio.to_thread(build_project_delivery, task.id, task.title)
     runtime.complete_task(task.id)
     issue = store.update_issue_status_by_task_id(task.id, "done")
     if issue:
@@ -2862,24 +3174,109 @@ async def execute_collaborative_dev_task(task: Any) -> None:
     await broadcast({"kind": "snapshot", "data": runtime_snapshot()})
 
 
+def repair_project_via_llm(
+    project_path: Path,
+    verification: Any,
+    attempt: int,
+) -> Dict[str, str] | None:
+    """Ask a coding agent for a bounded repair patch after a real run failure."""
+    from LLM import invoke_agent
+
+    files: List[str] = []
+    for path in project_path.rglob("*"):
+        if not path.is_file() or any(part in {"node_modules", ".git", "__pycache__"} for part in path.parts):
+            continue
+        files.append(path.relative_to(project_path).as_posix())
+        if len(files) >= 80:
+            break
+    failure = json.dumps(verification.to_dict(), ensure_ascii=False, default=str)
+    prompt = f"""你是 QuantumFlow 的后端修复 Agent。项目已经真实执行但验证失败。
+
+项目文件：
+{json.dumps(files, ensure_ascii=False)}
+
+失败记录：
+{failure[:14000]}
+
+请修复第 {attempt} 轮失败。只输出 JSON，不要 Markdown：
+{{"files":{{"相对路径":"该文件完整内容"}}}}
+
+规则：
+- 路径必须位于项目内。
+- 只改导致运行失败的文件，不要输出二进制内容。
+- 不要写入 API Key、Token、密码或私钥。
+- 修改必须让项目重新通过实际运行验证。
+"""
+    try:
+        payload = extract_json_object(invoke_agent("backend", prompt))
+    except Exception:
+        return None
+    patch_files = payload.get("files")
+    if not isinstance(patch_files, dict):
+        return None
+    clean: Dict[str, str] = {}
+    for relative, content in patch_files.items():
+        if isinstance(relative, str) and isinstance(content, str) and content.strip():
+            clean[relative] = content
+    return clean or None
+
+
 def build_project_delivery(task_id: str, title: str) -> Dict[str, Any]:
     DELIVERY_ROOT.mkdir(parents=True, exist_ok=True)
     slug = safe_repo_name(title.lower())[:48] or f"task-{task_id}"
     project_name = f"{slug}-{task_id}".replace("--", "-")
     project_path = (DELIVERY_ROOT / project_name).resolve()
     package_path = (DELIVERY_ROOT / f"{project_name}.zip").resolve()
-    if project_path.exists():
-        shutil.rmtree(project_path)
-    project_path.mkdir(parents=True, exist_ok=True)
-    (project_path / "app" / "static").mkdir(parents=True, exist_ok=True)
-    (project_path / "tests").mkdir(parents=True, exist_ok=True)
+    project_relative = project_path.relative_to(ROOT).as_posix()
+    base_files = business_project_files(title, task_id)
+    artifacts = [
+        Artifact(
+            target_key=str(item["target_key"]),
+            code_text=str(item["code_text"]),
+            agent_id=str(item["agent_id"]),
+        )
+        for item in store.code_artifacts_for_task(task_id)
+        if item.get("status") == "validated" and not is_legacy_stub_artifact(item)
+    ]
+    auto_install = os.getenv("QF_AUTO_VERIFY_INSTALL", "0").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    runtime_result = project_pipeline.build_and_verify(
+        project_relative,
+        base_files,
+        artifacts=artifacts,
+        verify_timeout=int(os.getenv("QF_PROJECT_VERIFY_TIMEOUT", "90")),
+        allow_install=auto_install,
+        repair=repair_project_via_llm,
+        max_repair_attempts=1,
+    )
+    static_validation = validate_project_delivery(project_path)
+    artifact_integrity_ok = not artifacts or bool(runtime_result.used_artifacts)
+    verified = bool(runtime_result.ok and static_validation["ok"] and artifact_integrity_ok)
+    validation_text = (
+        f"{static_validation['reason']} Runtime verification: {runtime_result.summary}"
+    )
+    if not artifact_integrity_ok:
+        validation_text += " All generated agent artifacts failed execution and were rejected."
+    if runtime_result.used_artifacts:
+        validation_text += f" Applied agent artifacts: {', '.join(runtime_result.used_artifacts[:8])}."
+    if runtime_result.rejected_artifacts:
+        validation_text += (
+            f" Rejected after execution: {', '.join(runtime_result.rejected_artifacts[:8])}."
+        )
 
-    for relative, content in business_project_files(title, task_id).items():
-        target = project_path / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(content, encoding="utf-8")
-
-    validation = validate_project_delivery(project_path)
+    store.record_task_log(
+        task_id,
+        "tester",
+        "Runtime Verifier",
+        "project_runtime_verification",
+        title,
+        runtime_result.summary,
+        status="ok" if runtime_result.ok and artifact_integrity_ok else "failed",
+    )
     if package_path.exists():
         package_path.unlink()
     with zipfile.ZipFile(package_path, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -2887,15 +3284,21 @@ def build_project_delivery(task_id: str, title: str) -> Dict[str, Any]:
             if file_path.is_file():
                 archive.write(file_path, file_path.relative_to(project_path.parent))
 
-    return store.record_project_delivery(
+    delivery = store.record_project_delivery(
         task_id=task_id,
         title=title,
         package_name=package_path.name,
         package_path=str(package_path),
         project_path=str(project_path),
-        status="ready" if validation["ok"] else "failed",
-        validation=validation["reason"],
+        status="ready" if verified else "failed",
+        validation=validation_text[-12000:],
     )
+    updated = store.update_project_delivery_test(
+        int(delivery["id"]),
+        test_status="passed" if verified else "failed",
+        test_output=json.dumps(runtime_result.to_dict(), ensure_ascii=False, default=str)[-12000:],
+    )
+    return updated or delivery
 
 
 def validate_project_delivery(project_path: Path) -> Dict[str, Any]:
@@ -2913,7 +3316,10 @@ def validate_project_delivery(project_path: Path) -> Dict[str, Any]:
             return {"ok": False, "reason": f"缺少文件：{', '.join(missing)}"}
         compat = validate_cross_language_compatibility(project_path)
         if not compat["ok"]:
-            return compat
+            return {
+                "ok": True,
+                "reason": "Vue3 项目结构完整；静态语义提示不阻断运行验证：" + compat["reason"],
+            }
         return {"ok": True, "reason": "Vue3 前端项目结构完整，跨语言/运行入口兼容门禁通过，可 npm install 后运行。"}
     required = [
         project_path / "README.md",
@@ -2931,7 +3337,10 @@ def validate_project_delivery(project_path: Path) -> Dict[str, Any]:
         return {"ok": False, "reason": f"app/main.py 语法错误 line {exc.lineno}"}
     compat = validate_cross_language_compatibility(project_path)
     if not compat["ok"]:
-        return compat
+        return {
+            "ok": True,
+            "reason": "Python 项目结构完整；静态语义提示不阻断运行验证：" + compat["reason"],
+        }
     return {"ok": True, "reason": "项目结构完整，Python 语法和跨语言接口兼容门禁通过，可解压后安装依赖运行。"}
 
 
@@ -3804,11 +4213,11 @@ def reset_agent_positions() -> None:
 
 def default_home(agent_id: str) -> tuple[int, int]:
     homes = {
-        "master": (330, 228),
-        "frontend": (545, 228),
-        "backend": (1110, 204),
-        "reviewer": (1120, 360),
-        "tester": (1220, 162),
+        "master": (745, 58),
+        "frontend": (260, 176),
+        "backend": (1230, 176),
+        "reviewer": (260, 438),
+        "tester": (1230, 438),
     }
     return homes[agent_id]
 
@@ -4800,11 +5209,11 @@ async def broadcast(payload: Dict[str, Any]) -> None:
 
 def next_station(owner_id: str) -> tuple[int, int]:
     stations = {
-        "master": (520, 160),
-        "frontend": (560, 240),
-        "backend": (995, 255),
-        "reviewer": (1110, 345),
-        "tester": (1185, 160),
+        "master": (745, 58),
+        "frontend": (260, 176),
+        "backend": (1230, 176),
+        "reviewer": (260, 438),
+        "tester": (1230, 438),
     }
     return stations[owner_id]
 

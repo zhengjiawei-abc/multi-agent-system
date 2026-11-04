@@ -1,6 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $root "scripts\resolve_python.ps1")
 $config = Get-Content (Join-Path $root "desktop.config.json") -Raw | ConvertFrom-Json
 $baseUrl = "http://$($config.host):$($config.port)"
 $bindHost = if ($config.bindHost) { $config.bindHost } else { $config.host }
@@ -10,9 +11,8 @@ $existing = Get-CimInstance Win32_Process | Where-Object {
 }
 
 if (-not $existing) {
-  $python = Join-Path $root ".venv\Scripts\python.exe"
-  if (-not (Test-Path $python)) {
-    python -m venv (Join-Path $root ".venv")
+  $python = Resolve-QuantumFlowPython -Root $root
+  if (-not (Test-QuantumFlowPythonDependencies -Python $python)) {
     & $python -m pip install -r (Join-Path $root "requirements.txt")
   }
   Start-Process $python -ArgumentList @("-m", "uvicorn", "server:app", "--host", $bindHost, "--port", "$($config.port)") -WorkingDirectory $root -WindowStyle Hidden | Out-Null

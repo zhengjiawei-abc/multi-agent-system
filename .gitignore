@@ -14,6 +14,9 @@ quantumflow.db
 my_db/
 generated_repos/
 patches/
+models/*.pt
+models/*.onnx
+artifacts/
 *.log
 
 # Local credentials and connector secrets

@@ -27,11 +27,13 @@ def active_codex_model_name() -> str:
 
 def active_codex_provider_summary() -> dict[str, str | bool | None]:
     config = load_codex_provider_config()
+    profile = profile_for_agent("master")
     return {
-        "model": active_codex_model_name(),
+        "model": profile.model,
+        "provider_kind": profile.provider,
         "provider": config.name if config else "environment",
-        "base_url": resolve_provider_base_url("openai", "master"),
-        "has_api_key": bool(resolve_provider_key("openai", "master")),
+        "base_url": resolve_provider_base_url(profile.provider, "master"),
+        "has_api_key": bool(resolve_provider_key(profile.provider, "master")),
     }
 
 
@@ -41,6 +43,17 @@ def build_chat_model(profile: ModelProfile, agent_id: str | None = None) -> Any:
         key_name = env_key_for_provider(profile.provider)
         fallback = " or CODEX_API_KEY" if profile.provider == "openai" else ""
         raise MissingModelKey(f"Missing {key_name}{fallback}; set it before calling {profile.provider}:{profile.model}.")
+
+    if profile.provider == "deepseek":
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(
+            model=profile.model,
+            api_key=provider_key,
+            base_url=resolve_provider_base_url("deepseek", agent_id) or "https://api.deepseek.com",
+            temperature=profile.temperature,
+            max_tokens=profile.max_tokens,
+        )
 
     if profile.provider == "openai" and provider_key:
         os.environ["OPENAI_API_KEY"] = provider_key

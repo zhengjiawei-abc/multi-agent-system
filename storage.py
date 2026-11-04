@@ -957,6 +957,39 @@ class SnapshotStore:
             for row in rows
         ]
 
+    def code_artifacts_for_task(self, task_id: str, limit: int = 40) -> List[Dict[str, Any]]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT id, task_id, agent_id, target_key, code_text,
+                       explanation, status, created_at
+                FROM code_artifact
+                WHERE task_id = ?
+                ORDER BY id DESC
+                LIMIT ?
+                """,
+                (task_id, limit),
+            ).fetchall()
+        artifacts: List[Dict[str, Any]] = []
+        seen_targets: set[str] = set()
+        for row in rows:
+            if row[3] in seen_targets:
+                continue
+            seen_targets.add(row[3])
+            artifacts.append(
+                {
+                    "id": row[0],
+                    "task_id": row[1],
+                    "agent_id": row[2],
+                    "target_key": row[3],
+                    "code_text": row[4],
+                    "explanation": row[5],
+                    "status": row[6],
+                    "created_at": row[7],
+                }
+            )
+        return list(reversed(artifacts))
+
     def record_project_delivery(
         self,
         task_id: str,

@@ -23,7 +23,7 @@ function writeDesktopConfig(config) {
 function clampZoom(value) {
   const next = Number(value);
   if (!Number.isFinite(next)) return 1;
-  return Math.min(1.2, Math.max(0.6, Math.round(next * 100) / 100));
+  return Math.min(1.2, Math.max(0.85, Math.round(next * 100) / 100));
 }
 
 function getZoomFactor() {

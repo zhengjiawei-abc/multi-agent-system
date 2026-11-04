@@ -15,7 +15,8 @@ import server
 
 
 @pytest.fixture
-def client():
+def client(monkeypatch):
+    monkeypatch.setenv("QF_DISABLE_LLM", "1")
     with TestClient(server.app) as c:
         yield c
 

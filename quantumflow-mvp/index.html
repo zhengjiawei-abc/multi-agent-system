@@ -43,7 +43,7 @@
                 <label><input id="rememberPassword" type="checkbox" /> <span>记住密码</span></label>
                 <span>当天免登录</span>
               </div>
-              <button id="loginSubmitBtn" type="submit">进入 QuantumFlow 调度中枢</button>
+              <button id="loginSubmitBtn" type="submit">进入 QuantumFlow Agent Mesh</button>
             </form>
             <div class="auth-links">
               <button type="button" data-auth-view="register">注册新账号</button>
@@ -115,16 +115,6 @@
             <span class="count-pill" id="taskCount">6</span>
             <button class="queue-clear-btn" id="clearTasksBtn" type="button" title="清空当前任务队列">清空</button>
           </div>
-          <form class="task-form" id="taskForm">
-            <input id="taskInput" type="text" placeholder="添加开发任务 / 外部消息" />
-            <select id="ownerSelect">
-              <option value="frontend">前端</option>
-              <option value="backend">后端</option>
-              <option value="tester">测试</option>
-              <option value="reviewer">审查</option>
-            </select>
-            <button type="submit">交接</button>
-          </form>
           <section class="requirement-reader" id="requirementReader">
             <button class="requirement-reader-card" id="requirementOpenBtn" type="button">
               <span>需求读取</span>
@@ -140,15 +130,16 @@
       <main class="main" id="mainView">
         <header class="topbar">
           <div>
-            <div class="project-kicker">SpectrAI / QuantumFlow</div>
-            <h1 id="pageTitle">QuantumFlow 调度中枢</h1>
+            <div class="project-kicker">QuantumFlow / Multi-Agent Runtime</div>
+            <h1 id="pageTitle">QuantumFlow Agent Mesh</h1>
           </div>
           <div class="top-actions">
-            <button class="tab-button active" data-view="warRoom">调度中枢</button>
+            <button class="tab-button active" data-view="warRoom">Agent Mesh</button>
             <button class="tab-button" data-view="runtimeEnvironment">运行环境</button>
             <button class="tab-button" data-view="community">源文明</button>
             <button class="tab-button" data-view="openSourceWorld">开源世界</button>
             <button class="tab-button locked" data-view="developerAdmin">开发者管理中心</button>
+            <button class="tab-button runtime-tools-tab" id="runtimeToolsBtn" type="button">执行台</button>
             <button class="user-chip" id="authUserBtn" type="button">登录 / 注册</button>
             <button class="icon-button" id="pauseBtn" title="暂停/继续">⏸</button>
           </div>
@@ -163,49 +154,60 @@
             <div class="metric"><span>阻塞</span><strong id="blockedMetric">0</strong></div>
           </div>
 
-          <section class="business-flow">
-            <div class="flow-title">
-              <span>业务流</span>
-              <strong>任务进入后，团队负责人生成技术书，代码负责人定向分配，Agent 按同一份技术书生成代码</strong>
+          <section class="quick-launch" aria-labelledby="quickLaunchTitle">
+            <div class="quick-launch-copy">
+              <span>QUICK LAUNCH</span>
+              <strong id="quickLaunchTitle">一句话交给团队</strong>
+              <em>Master 自动拆分 · Agent 分组执行 · 运行验证后交付</em>
             </div>
-            <div class="flow-steps">
-              <div class="flow-step active"><b>01</b><strong>App 入口</strong><span>企业微信 / 飞书 / 微信客服 / 抖音</span></div>
-              <i></i>
-              <div class="flow-step"><b>02</b><strong>任务队列</strong><span>InboundTask 转 Issue</span></div>
-              <i></i>
-              <div class="flow-step"><b>03</b><strong>技术书分发</strong><span>团队负责人交给代码负责人定向分配</span></div>
-              <i></i>
-              <div class="flow-step"><b>04</b><strong>测试 / 审查</strong><span>测试 Agent 验收，Reviewer 判断问题归属</span></div>
-              <i></i>
-              <div class="flow-step"><b>05</b><strong>定向修复</strong><span>派给对应 Agent 修复并反馈</span></div>
-            </div>
+            <form class="quick-task-form" id="quickTaskForm">
+              <textarea id="quickTaskInput" rows="2" placeholder="描述你要完成的业务、页面、接口或修复目标"></textarea>
+              <div class="quick-task-controls">
+                <div class="quick-task-presets" aria-label="任务模板">
+                  <button type="button" data-quick-task-prompt="开发一个可运行的客户管理 Web 应用，包含列表、筛选、新增、状态更新和自动测试">Web 应用</button>
+                  <button type="button" data-quick-task-prompt="开发一个可运行的 FastAPI 业务接口项目，包含数据模型、CRUD、健康检查和 pytest 测试">API 服务</button>
+                  <button type="button" data-quick-task-prompt="开发一个图片视觉服务，支持上传图片、OpenCV 图像检查、OCR 文字识别和 YOLO 目标检测">视觉服务</button>
+                  <button type="button" data-quick-task-prompt="检查当前工程能否运行，执行构建和测试，自动定位失败原因并修复">运行验证</button>
+                </div>
+                <button class="quick-task-submit" type="submit">创建并执行</button>
+              </div>
+            </form>
           </section>
 
           <div class="room-wrap">
             <div class="room-toolbar">
-              <span>办公室缩放 · 拖拽平移 · 100%</span>
+              <span>Agent Mesh 拓扑 · 实时任务路由 · Tool Runtime</span>
               <div>
-                <button class="mini-button" id="autoBtn">自动演示</button>
-                <button class="mini-button" id="resetBtn">重置</button>
+                <button class="mini-button" id="resetBtn">重置视图</button>
               </div>
             </div>
             <div class="room" id="room">
               <div class="room-stage">
                 <div class="room-scene">
-                  <div class="wall">
-                    <div class="board board-left"><span>指令队列</span><strong id="queueBoard">6 pending</strong></div>
-                    <div class="board board-center"><span>完成率</span><div class="bar"><i id="progressBar"></i></div><small id="progressText">0%</small></div>
-                    <div class="board board-right compact"><span>当前阶段</span><strong>编码 / 测试 / Review</strong></div>
-                  </div>
-                  <div class="floor-grid"></div>
-                  <div class="desk desk-a"></div>
-                  <div class="desk desk-b"></div>
-                  <div class="desk desk-c"></div>
-                  <div class="terminal terminal-a">TERMINAL</div>
-                  <div class="terminal terminal-b">BUILD</div>
-                  <div class="terminal terminal-c">REVIEW</div>
-                  <div class="power-bar">POWER_BAR</div>
-                  <div class="plant"></div>
+                  <div class="mesh-grid"></div>
+                  <div class="mesh-orbit mesh-orbit-a"></div>
+                  <div class="mesh-orbit mesh-orbit-b"></div>
+                  <svg class="mesh-links" viewBox="0 0 1680 660" aria-hidden="true">
+                    <path d="M840 330 L840 105" />
+                    <path d="M840 330 L375 225" />
+                    <path d="M840 330 L1305 225" />
+                    <path d="M840 330 L375 485" />
+                    <path d="M840 330 L1305 485" />
+                    <path d="M375 225 L840 105 L1305 225" class="mesh-link-faint" />
+                    <path d="M375 485 L840 555 L1305 485" class="mesh-link-faint" />
+                  </svg>
+                  <section class="mesh-core" aria-label="Master 控制核心">
+                    <span>CORE</span>
+                    <strong>MASTER PLANNER</strong>
+                    <p>Task Graph · Tool Router · Verification</p>
+                    <div>
+                      <b>5 AGENTS</b>
+                      <b>8 TOOLS</b>
+                      <b id="queueBoard">0 pending</b>
+                    </div>
+                    <div class="mesh-progress"><i id="progressBar"></i></div>
+                    <small id="progressText">0%</small>
+                  </section>
                   <div class="agent-layer" id="agentLayer"></div>
                   <section class="agent-quick-panel" id="agentQuickPanel" aria-hidden="true">
                     <div class="agent-quick-head">
@@ -242,7 +244,7 @@
             <section class="runtime-cockpit-body">
               <div class="runtime-floating-actions">
                 <div class="runtime-nav-actions">
-                  <button type="button" data-runtime-open-view="warRoom">调度中枢</button>
+                  <button type="button" data-runtime-open-view="warRoom">Agent Mesh</button>
                   <button type="button" data-runtime-open-view="community" data-runtime-world-panel="codePanel">源文明代码区</button>
                   <button type="button" data-runtime-open-view="community" data-runtime-world-panel="issuesPanel">需求 / Issue</button>
                   <button type="button" data-runtime-open-view="developerAdmin" data-runtime-admin-panel="adminOverviewPanel">开发者管理</button>
@@ -1135,6 +1137,42 @@
           <div class="floating-tool-head"><div><span class="project-kicker">Connectors</span><h2>通知队列 / 手动飞书</h2></div><button class="icon-button floating-close" data-close-window="notificationWindow" title="关闭">×</button></div>
           <div class="floating-tool-body notification-body"><div class="qf-panel"><div class="qf-panel-head"><h3>飞书配置</h3><span id="connectorConfigState">未配置</span></div><form class="connector-config-form" id="connectorConfigForm"><input id="feishuWebhookInput" type="password" placeholder="粘贴飞书机器人 Webhook" /><button type="submit">保存</button></form><div class="connector-action-row"><button class="flush-outbox-button" id="testFeishuBtn" type="button">发送测试</button><button class="flush-outbox-button" id="flushOutboxBtn" type="button">发送队列</button></div><form class="manual-feishu-form" id="manualFeishuForm"><input id="manualFeishuInput" type="text" placeholder="输入要发到飞书群的消息" /><button type="submit">发送</button></form></div><div class="qf-panel"><div class="qf-panel-head"><h3>通知队列</h3><span>sent / failed / pending</span></div><div class="patch-history-list" id="outboxList"></div></div></div>
         </section>
+        <section class="floating-tool-window runtime-tools-window" id="runtimeToolsWindow" aria-hidden="true">
+          <div class="floating-tool-head"><div><span class="project-kicker">Execution Console</span><h2>运行与视觉执行台</h2></div><button class="icon-button floating-close" data-close-window="runtimeToolsWindow" title="关闭">×</button></div>
+          <div class="floating-tool-body runtime-tools-body">
+            <div class="runtime-capability-strip" id="runtimeCapabilityStrip">
+              <span>OpenCV<b>检测中</b></span><span>YOLO<b>检测中</b></span><span>OCR<b>检测中</b></span><span>Shell<b>安全模式</b></span>
+            </div>
+            <div class="runtime-tools-grid">
+              <form class="runtime-tool-card" id="cliToolForm">
+                <div><span>CLI</span><strong>命令执行</strong></div>
+                <input id="cliToolCommand" type="text" placeholder="pytest -q / npm run build / git status" />
+                <label><span>工作目录</span><input id="cliToolCwd" type="text" value="." /></label>
+                <button type="submit">运行命令</button>
+              </form>
+              <form class="runtime-tool-card" id="verifyToolForm">
+                <div><span>VERIFY</span><strong>项目验证</strong></div>
+                <input id="verifyToolPath" type="text" placeholder="generated_repos/_deliveries/..." />
+                <label class="runtime-tool-check"><input id="verifyToolInstall" type="checkbox" />允许安装项目依赖</label>
+                <button type="submit">运行验证</button>
+              </form>
+              <form class="runtime-tool-card" id="ocrToolForm">
+                <div><span>OCR</span><strong>文字识别</strong></div>
+                <input id="ocrToolPath" type="text" placeholder="图片路径，或从本机上传" />
+                <input id="ocrToolFile" type="file" accept="image/*" />
+                <button type="submit">识别文字</button>
+              </form>
+              <form class="runtime-tool-card" id="yoloToolForm">
+                <div><span>YOLO</span><strong>目标检测</strong></div>
+                <input id="yoloToolPath" type="text" placeholder="图片路径，或从本机上传" />
+                <input id="yoloToolFile" type="file" accept="image/*" />
+                <label><span>模型</span><input id="yoloToolModel" type="text" value="models/yolo11n.pt" /></label>
+                <button type="submit">运行检测</button>
+              </form>
+            </div>
+            <pre class="runtime-tool-output" id="runtimeToolOutput">打开执行台后可直接运行 CLI、验证项目、OCR 图片或 YOLO 检测。</pre>
+          </div>
+        </section>
         <section class="feishu-chat-window" id="feishuChatWindow" aria-hidden="true">
           <div class="feishu-chat-head"><div><span class="project-kicker">Feishu Bot Conversation</span><h2>飞书机器人会话</h2></div><button class="icon-button" id="botChatClose" title="关闭">×</button></div>
           <div class="feishu-chat-body"><div class="bot-chat-list" id="botChatList"></div><form class="bot-chat-form" id="botChatForm"><input id="botChatInput" type="text" placeholder="/issue 任务、/code 开发需求、/status、/help" /><button type="submit">发送</button></form></div>
@@ -1172,7 +1210,6 @@
       </div>
     </section>
 
-    <script src="/app.js?v=20260605-runtime-readable-preview"></script>
+    <script src="/app.js?v=20261104-deepseek"></script>
   </body>
 </html>
-

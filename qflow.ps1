@@ -1,6 +1,6 @@
 param(
   [Parameter(Position = 0)]
-  [ValidateSet("desktop", "server", "platform", "admin", "runtime", "status", "stop", "help")]
+  [ValidateSet("desktop", "open", "server", "platform", "admin", "runtime", "status", "stop", "help")]
   [string]$Command = "desktop",
 
   [int]$Port = 0,
@@ -10,6 +10,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $Root "scripts\resolve_python.ps1")
 $ConfigPath = Join-Path $Root "desktop.config.json"
 $Config = Get-Content $ConfigPath -Raw | ConvertFrom-Json
 $AppPort = if ($Port -gt 0) { $Port } else { [int]$Config.port }
@@ -22,6 +23,8 @@ function Show-Help {
   Write-Host "QuantumFlow command line"
   Write-Host ""
   Write-Host "Usage:"
+  Write-Host "  qflow.cmd              Open Agent Mesh desktop (default)"
+  Write-Host "  qflow.cmd open         Open Agent Mesh desktop"
   Write-Host "  qflow.cmd desktop      Start API service and open desktop/browser app"
   Write-Host "  qflow.cmd server       Start API service in the current console"
   Write-Host "  qflow.cmd platform     Open Source Civilization workspace"
@@ -37,22 +40,20 @@ function Show-Help {
 }
 
 function Get-PythonPath {
-  $venvPython = Join-Path $Root ".venv\Scripts\python.exe"
-  if (Test-Path $venvPython) { return $venvPython }
-  return "python"
+  return Resolve-QuantumFlowPython -Root $Root
 }
 
 function Ensure-Venv {
-  $venvPython = Join-Path $Root ".venv\Scripts\python.exe"
-  if (-not (Test-Path $venvPython)) {
+  if (-not (Test-Path (Join-Path $Root ".venv"))) {
     Write-Host "Creating virtual environment..."
     python -m venv (Join-Path $Root ".venv")
   }
-  if (-not $NoInstall) {
+  $python = Get-PythonPath
+  if (-not $NoInstall -and -not (Test-QuantumFlowPythonDependencies -Python $python)) {
     Write-Host "Installing Python dependencies..."
-    & $venvPython -m pip install -r (Join-Path $Root "requirements.txt")
+    & $python -m pip install -r (Join-Path $Root "requirements.txt")
   }
-  return $venvPython
+  return $python
 }
 
 function Get-ServerProcess {
@@ -145,6 +146,10 @@ switch ($Command) {
   "help" { Show-Help }
   "server" { Start-ServerForeground }
   "desktop" {
+    Start-ServerHidden
+    Open-App $Config.defaultPath
+  }
+  "open" {
     Start-ServerHidden
     Open-App $Config.defaultPath
   }

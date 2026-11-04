@@ -1,9 +1,9 @@
-﻿const agents = [
-  { id: "master", name: "团队负责人", role: "Master", color: "#ffc44d", x: 330, y: 228, home: [330, 228], status: "idle", crown: true },
-  { id: "frontend", name: "前端开发", role: "UI Agent", color: "#7c5cff", x: 545, y: 228, home: [545, 228], status: "idle" },
-  { id: "backend", name: "后端开发", role: "API Agent", color: "#22c7d8", x: 1110, y: 204, home: [1110, 204], status: "idle" },
-  { id: "reviewer", name: "代码审查者", role: "Reviewer", color: "#ff515f", x: 1120, y: 360, home: [1120, 360], status: "idle" },
-  { id: "tester", name: "全栈测试", role: "QA Agent", color: "#2fe098", x: 1220, y: 162, home: [1220, 162], status: "idle" },
+const agents = [
+  { id: "master", name: "团队负责人", role: "Master", color: "#ffc44d", x: 745, y: 58, home: [745, 58], status: "idle", crown: true },
+  { id: "frontend", name: "前端开发", role: "UI Agent", color: "#7c5cff", x: 260, y: 176, home: [260, 176], status: "idle" },
+  { id: "backend", name: "后端开发", role: "API Agent", color: "#22c7d8", x: 1230, y: 176, home: [1230, 176], status: "idle" },
+  { id: "reviewer", name: "代码审查者", role: "Reviewer", color: "#ff515f", x: 260, y: 438, home: [260, 438], status: "idle" },
+  { id: "tester", name: "全栈测试", role: "QA Agent", color: "#2fe098", x: 1230, y: 438, home: [1230, 438], status: "idle" },
 ];
 
 let tasks = [];
@@ -341,11 +341,9 @@ const agentTokenRefunds = {};
 
 let currentTaskIndex = -1;
 let paused = false;
-let autoTimer = null;
 let selectedAgentId = "master";
 let socket = null;
 let backendConnected = false;
-let backendAutoTimer = null;
 let arbitrationTimer = null;
 let backendQueueStats = { pending: 0, active: 0, blocked: 0, running_total: 0, completed_total: 0 };
 let suppressNonEmptyTaskSnapshotUntil = 0;
@@ -518,7 +516,6 @@ const els = {
   taskList: document.getElementById("taskList"),
   nextBtn: document.getElementById("nextBtn"),
   pauseBtn: document.getElementById("pauseBtn"),
-  autoBtn: document.getElementById("autoBtn"),
   resetBtn: document.getElementById("resetBtn"),
   log: document.getElementById("log"),
   clock: document.getElementById("clock"),
@@ -531,9 +528,8 @@ const els = {
   taskCount: document.getElementById("taskCount"),
   clearTasksBtn: document.getElementById("clearTasksBtn"),
   runningCount: document.getElementById("runningCount"),
-  taskForm: document.getElementById("taskForm"),
-  taskInput: document.getElementById("taskInput"),
-  ownerSelect: document.getElementById("ownerSelect"),
+  quickTaskForm: document.getElementById("quickTaskForm"),
+  quickTaskInput: document.getElementById("quickTaskInput"),
   requirementOpenBtn: document.getElementById("requirementOpenBtn"),
   requirementCloseBtn: document.getElementById("requirementCloseBtn"),
   requirementDrawer: document.getElementById("requirementDrawer"),
@@ -563,6 +559,23 @@ const els = {
   runtimeRepoPreviewBtn: document.getElementById("runtimeRepoPreviewBtn"),
   runtimeRepoOpenCodeBtn: document.getElementById("runtimeRepoOpenCodeBtn"),
   runtimeRepoTestOutput: document.getElementById("runtimeRepoTestOutput"),
+  runtimeToolsBtn: document.getElementById("runtimeToolsBtn"),
+  runtimeToolsWindow: document.getElementById("runtimeToolsWindow"),
+  runtimeCapabilityStrip: document.getElementById("runtimeCapabilityStrip"),
+  runtimeToolOutput: document.getElementById("runtimeToolOutput"),
+  cliToolForm: document.getElementById("cliToolForm"),
+  cliToolCommand: document.getElementById("cliToolCommand"),
+  cliToolCwd: document.getElementById("cliToolCwd"),
+  verifyToolForm: document.getElementById("verifyToolForm"),
+  verifyToolPath: document.getElementById("verifyToolPath"),
+  verifyToolInstall: document.getElementById("verifyToolInstall"),
+  ocrToolForm: document.getElementById("ocrToolForm"),
+  ocrToolPath: document.getElementById("ocrToolPath"),
+  ocrToolFile: document.getElementById("ocrToolFile"),
+  yoloToolForm: document.getElementById("yoloToolForm"),
+  yoloToolPath: document.getElementById("yoloToolPath"),
+  yoloToolFile: document.getElementById("yoloToolFile"),
+  yoloToolModel: document.getElementById("yoloToolModel"),
   communityView: document.getElementById("communityView"),
   openSourceWorldView: document.getElementById("openSourceWorldView"),
   profileView: document.getElementById("profileView"),
@@ -836,7 +849,7 @@ function setAuthStatus(message, tone = "") {
 
 function syncLoginSystemName() {
   if (!els.loginSubmitBtn) return;
-  const systemName = String(els.pageTitle?.textContent || "QuantumFlow 调度中枢").trim();
+  const systemName = String(els.pageTitle?.textContent || "QuantumFlow Agent Mesh").trim();
   els.loginSubmitBtn.textContent = `进入 ${systemName}`;
 }
 
@@ -1420,23 +1433,27 @@ function requireDeveloperLogin() {
 }
 
 function agentMarkup(agent) {
-  const classes = ["agent", agent.status, selectedAgentId === agent.id ? "selected" : ""].join(" ");
+  const classes = ["agent", "agent-node", agent.status, selectedAgentId === agent.id ? "selected" : ""].join(" ");
+  const activeTask = tasks.find((task) => task.owner === agent.id && ["active", "blocked", "assigned", "review", "pending"].includes(task.status));
+  const icons = { master: "M", frontend: "UI", backend: "API", reviewer: "RV", tester: "QA" };
+  const tools = {
+    master: ["PLAN", "ROUTE", "VERIFY"],
+    frontend: ["UI", "DOM", "BUILD"],
+    backend: ["API", "DB", "CLI"],
+    reviewer: ["DIFF", "GATE", "RISK"],
+    tester: ["TEST", "RUN", "TRACE"],
+  }[agent.id] || ["TOOL"];
   return `
-    <div class="${classes}" data-agent="${agent.id}" style="--x:${agent.x}px;--y:${agent.y}px">
-      <div class="agent-label">${agent.name}<b>${statusLabel(agent.status)}</b></div>
-      <div class="agent-avatar" style="--agent-color:${escapeHtml(agent.color)}">
-        ${agent.crown ? '<div class="agent-crown"></div>' : ""}
-        <div class="agent-hair"></div>
-        <div class="agent-head"></div>
-        <div class="agent-eye agent-eye-left"></div>
-        <div class="agent-eye agent-eye-right"></div>
-        <div class="agent-body"></div>
-        <div class="agent-arm agent-arm-left"></div>
-        <div class="agent-arm agent-arm-right"></div>
-        <div class="agent-leg agent-leg-left"></div>
-        <div class="agent-leg agent-leg-right"></div>
+    <article class="${classes}" data-agent="${agent.id}" style="--x:${agent.x}px;--y:${agent.y}px;--agent-color:${escapeHtml(agent.color)}">
+      <div class="agent-node-top">
+        <span class="agent-node-icon">${icons[agent.id] || "AI"}</span>
+        <div><strong>${escapeHtml(agent.name)}</strong><em>${escapeHtml(agent.role)}</em></div>
+        <b class="agent-node-status">${escapeHtml(statusLabel(agent.status) || "待命")}</b>
       </div>
-    </div>
+      <p class="agent-node-task">${escapeHtml(activeTask?.workflowTitle || activeTask?.title || "等待任务路由")}</p>
+      <div class="agent-node-tools">${tools.map((tool) => `<span>${tool}</span>`).join("")}</div>
+      <i class="agent-node-signal"></i>
+    </article>
   `;
 }
 
@@ -1878,12 +1895,12 @@ function ensureRepoFileForAgent(repoId, fileName, agentId, title = "") {
 
 function stationForOwner(ownerId) {
   return {
-    master: [520, 160],
-    frontend: [560, 240],
-    backend: [995, 255],
-    tester: [1185, 160],
-    reviewer: [1110, 345],
-  }[ownerId] || [520, 160];
+    master: [745, 58],
+    frontend: [260, 176],
+    backend: [1230, 176],
+    tester: [1230, 438],
+    reviewer: [260, 438],
+  }[ownerId] || [745, 58];
 }
 
 function createReviewerAssignedTasks(title, ownerIds, requirementDoc = null) {
@@ -6615,7 +6632,6 @@ function runTask(index = currentTaskIndex + 1, options = {}) {
   if (paused) return;
   if (index >= tasks.length) {
     addLog("全部任务已经完成，等待接入真实 Agent Runtime。", "Master");
-    stopAuto();
     return;
   }
 
@@ -6625,7 +6641,6 @@ function runTask(index = currentTaskIndex + 1, options = {}) {
   if (["done", "review", "packaged", "delivery", "delivered"].includes(task.status)) {
     const nextIndex = tasks.findIndex((item, itemIndex) => itemIndex > index && ["pending", "assigned", "active"].includes(item.status));
     if (nextIndex >= 0) runTask(nextIndex, options);
-    else stopAuto();
     return;
   }
   const owner = agentById(task.owner);
@@ -7041,7 +7056,6 @@ function resetAll() {
     socket.send(JSON.stringify({ command: "reset" }));
     return;
   }
-  stopAuto();
   suppressNonEmptyTaskSnapshotUntil = Date.now() + 2500;
   currentTaskIndex = -1;
   selectedAgentId = "master";
@@ -7065,7 +7079,6 @@ async function clearTaskQueue() {
     els.clearTasksBtn.disabled = true;
     els.clearTasksBtn.textContent = "清空中";
   }
-  stopAuto();
   suppressNonEmptyTaskSnapshotUntil = Date.now() + 2500;
   currentTaskIndex = -1;
   tasks = [];
@@ -7130,11 +7143,11 @@ async function createTask(title, ownerId, options = {}) {
   }
 
   const fallbackStation = {
-    master: [520, 160],
-    frontend: [560, 240],
-    backend: [995, 255],
-    tester: [1185, 160],
-    reviewer: [1110, 345],
+    master: [745, 58],
+    frontend: [260, 176],
+    backend: [1230, 176],
+    tester: [1230, 438],
+    reviewer: [260, 438],
   }[ownerId];
   tasks.push({
     id: tasks.length + 1,
@@ -7152,6 +7165,220 @@ async function createTask(title, ownerId, options = {}) {
     if (pendingIndex >= 0) {
       window.setTimeout(() => runTask(pendingIndex), 120);
     }
+  }
+}
+
+function renderRuntimeToolOutput(title, payload) {
+  if (!els.runtimeToolOutput) return;
+  const body = typeof payload === "string" ? payload : JSON.stringify(payload, null, 2);
+  els.runtimeToolOutput.textContent = `${title}\n${body}`;
+}
+
+function setRuntimeToolBusy(form, busy, label = "") {
+  const button = form?.querySelector('button[type="submit"]');
+  if (!button) return;
+  if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+  button.disabled = busy;
+  button.textContent = busy ? label || "运行中" : button.dataset.idleLabel;
+}
+
+async function runtimeJsonRequest(path, payload, timeoutMs = 120000) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
+    return data;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error || new Error("文件读取失败"));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function resolveRuntimeImagePath(fileInput, pathInput) {
+  const file = fileInput?.files?.[0];
+  if (!file) {
+    const path = pathInput?.value.trim() || "";
+    if (!path) throw new Error("请选择图片或填写工作区图片路径");
+    return path;
+  }
+  renderRuntimeToolOutput("上传图片", `正在上传 ${file.name} ...`);
+  const dataUrl = await readFileAsDataUrl(file);
+  const uploaded = await runtimeJsonRequest(
+    "/api/runtime/assets/upload",
+    { filename: file.name, data_base64: dataUrl },
+    60000,
+  );
+  if (pathInput) pathInput.value = uploaded.path;
+  return uploaded.path;
+}
+
+async function loadRuntimeCapabilities() {
+  if (!els.runtimeCapabilityStrip) return;
+  try {
+    const response = await fetch("/api/runtime/capabilities");
+    const data = await response.json();
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const capability = (label, available, detail) =>
+      `<span class="${available ? "ok" : "warn"}">${label}<b>${escapeHtml(detail)}</b></span>`;
+    els.runtimeCapabilityStrip.innerHTML = [
+      capability(
+        data.llm?.provider_kind === "deepseek" ? "DeepSeek" : "LLM",
+        Boolean(data.llm?.has_api_key),
+        data.llm?.model || data.llm?.provider || "offline",
+      ),
+      capability("OpenCV", data.vision?.opencv?.available, data.vision?.opencv?.available ? "online" : "offline"),
+      capability("YOLO", data.vision?.yolo?.available, data.vision?.yolo?.available ? "online" : "offline"),
+      capability("OCR", data.vision?.ocr?.available, data.vision?.ocr?.available ? "online" : "offline"),
+      capability("Shell", true, data.runtime?.policy?.allow_shell ? "enabled" : "safe mode"),
+      `<span>Tools<b>${data.tools?.length || 0}</b></span>`,
+    ].join("");
+  } catch (error) {
+    els.runtimeCapabilityStrip.innerHTML = `<span class="warn">Runtime<b>${escapeHtml(error.message || "offline")}</b></span>`;
+  }
+}
+
+function openRuntimeToolsWindow() {
+  if (!els.runtimeToolsWindow) return;
+  closeAllToolWindows();
+  els.runtimeToolsWindow.classList.add("active");
+  els.runtimeToolsWindow.setAttribute("aria-hidden", "false");
+  loadRuntimeCapabilities();
+}
+
+async function submitQuickTask(title, options = {}) {
+  const cleanTitle = String(title || "").trim();
+  if (!cleanTitle) return false;
+  const submit = options.form?.querySelector('button[type="submit"]');
+  if (submit) {
+    submit.disabled = true;
+    submit.textContent = "入队中";
+  }
+  addLog(`正在创建任务：${cleanTitle}`, "团队负责人");
+  try {
+    if (!backendConnected) {
+      await createTask(cleanTitle, "master", { source: "desktop" });
+      return true;
+    }
+    const response = await fetch("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: cleanTitle, owner_id: "master", source: "desktop" }),
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
+    applySnapshot(data);
+    addLog(`任务已入队，Master 开始自动组队：${cleanTitle}`, "System");
+    if (options.clearInput && els.quickTaskInput) els.quickTaskInput.value = "";
+    return true;
+  } catch (error) {
+    addLog(`任务创建失败：${error.message}`, "System");
+    return false;
+  } finally {
+    if (submit) {
+      submit.disabled = false;
+      submit.textContent = "创建并执行";
+    }
+  }
+}
+
+async function runCliTool(event) {
+  event?.preventDefault();
+  const command = els.cliToolCommand?.value.trim() || "";
+  const cwd = els.cliToolCwd?.value.trim() || ".";
+  if (!command) return;
+  setRuntimeToolBusy(els.cliToolForm, true, "执行中");
+  renderRuntimeToolOutput("CLI 执行中", command);
+  try {
+    const result = await runtimeJsonRequest("/api/runtime/command", { command, cwd, agent_id: "runtime" }, 180000);
+    renderRuntimeToolOutput("CLI 结果", result);
+  } catch (error) {
+    renderRuntimeToolOutput("CLI 失败", error.message || String(error));
+  } finally {
+    setRuntimeToolBusy(els.cliToolForm, false);
+  }
+}
+
+async function runVerifyTool(event) {
+  event?.preventDefault();
+  const projectPath = els.verifyToolPath?.value.trim() || "";
+  if (!projectPath) return;
+  setRuntimeToolBusy(els.verifyToolForm, true, "验证中");
+  renderRuntimeToolOutput("项目验证中", projectPath);
+  try {
+    const result = await runtimeJsonRequest(
+      "/api/runtime/verify",
+      {
+        project_path: projectPath,
+        allow_install: Boolean(els.verifyToolInstall?.checked),
+        agent_id: "tester",
+      },
+      300000,
+    );
+    renderRuntimeToolOutput("项目验证结果", result);
+  } catch (error) {
+    renderRuntimeToolOutput("项目验证失败", error.message || String(error));
+  } finally {
+    setRuntimeToolBusy(els.verifyToolForm, false);
+  }
+}
+
+async function runOcrTool(event) {
+  event?.preventDefault();
+  setRuntimeToolBusy(els.ocrToolForm, true, "识别中");
+  try {
+    const imagePath = await resolveRuntimeImagePath(els.ocrToolFile, els.ocrToolPath);
+    renderRuntimeToolOutput("OCR 识别中", imagePath);
+    const result = await runtimeJsonRequest(
+      "/api/runtime/vision/ocr",
+      { image_path: imagePath, min_confidence: 0.1, language: "auto", agent_id: "vision" },
+      180000,
+    );
+    renderRuntimeToolOutput("OCR 结果", result);
+  } catch (error) {
+    renderRuntimeToolOutput("OCR 失败", error.message || String(error));
+  } finally {
+    setRuntimeToolBusy(els.ocrToolForm, false);
+  }
+}
+
+async function runYoloTool(event) {
+  event?.preventDefault();
+  setRuntimeToolBusy(els.yoloToolForm, true, "检测中");
+  try {
+    const imagePath = await resolveRuntimeImagePath(els.yoloToolFile, els.yoloToolPath);
+    const modelPath = els.yoloToolModel?.value.trim() || "models/yolo11n.pt";
+    renderRuntimeToolOutput("YOLO 检测中", imagePath);
+    const result = await runtimeJsonRequest(
+      "/api/runtime/vision/detect",
+      {
+        image_path: imagePath,
+        model_path: modelPath,
+        confidence: 0.25,
+        save_annotated: true,
+        agent_id: "vision",
+      },
+      180000,
+    );
+    renderRuntimeToolOutput("YOLO 结果", result);
+  } catch (error) {
+    renderRuntimeToolOutput("YOLO 失败", error.message || String(error));
+  } finally {
+    setRuntimeToolBusy(els.yoloToolForm, false);
   }
 }
 
@@ -7406,8 +7633,7 @@ function submitRequirementReader() {
   const review = analyzeRequirementText(text);
   renderRequirementReview(review);
   if (els.requirementReaderState) els.requirementReaderState.textContent = "已审查";
-  if (els.taskInput) els.taskInput.value = review.title;
-  if (els.ownerSelect) els.ownerSelect.value = "reviewer";
+  if (els.quickTaskInput) els.quickTaskInput.value = review.title;
   addLog(`需求读取插件已完成理解审查：${review.title}`, "Master");
   pushComment("需求读取插件", `已提取需求并准备技术书：${review.summary}`, "suggestion", "requirements/reader");
   closeRequirementDrawer();
@@ -7448,40 +7674,6 @@ async function acceptMasterHandoff() {
   renderAll();
   selectedReviewerIntakeKey = String(tasks[tasks.length - 1]?.localWorkflowId || "");
   window.setTimeout(() => openReviewerDispatchPanel(agentById("reviewer")), 80);
-}
-
-function startAuto() {
-  if (autoTimer || backendAutoTimer) {
-    stopAuto();
-    return;
-  }
-  els.autoBtn.textContent = "停止演示";
-  addLog("自动演示已启动。", "System");
-  if (backendConnected && socket) {
-    socket.send(JSON.stringify({ command: "dispatch_next" }));
-    backendAutoTimer = window.setInterval(() => {
-      if (!paused) socket.send(JSON.stringify({ command: "dispatch_next" }));
-    }, 4200);
-    return;
-  }
-  runTask();
-  autoTimer = window.setInterval(() => {
-    if (!paused && tasks.every((task) => task.status !== "active")) {
-      runTask();
-    }
-  }, 3600);
-}
-
-function stopAuto() {
-  if (backendAutoTimer) {
-    window.clearInterval(backendAutoTimer);
-    backendAutoTimer = null;
-    els.autoBtn.textContent = "自动演示";
-  }
-  if (!autoTimer) return;
-  window.clearInterval(autoTimer);
-  autoTimer = null;
-  els.autoBtn.textContent = "自动演示";
 }
 
 function connectBackend() {
@@ -7619,7 +7811,6 @@ function renderAll() {
 }
 
 els.nextBtn?.addEventListener("click", () => runTask());
-els.autoBtn.addEventListener("click", startAuto);
 els.resetBtn.addEventListener("click", resetAll);
 els.requirementOpenBtn?.addEventListener("click", openRequirementDrawer);
 els.requirementCloseBtn?.addEventListener("click", closeRequirementDrawer);
@@ -7661,10 +7852,22 @@ els.runtimeProjectFrame?.addEventListener("load", () => {
     // Cross-origin previews cannot be patched; generated local projects are same-origin.
   }
 });
-els.taskForm.addEventListener("submit", (event) => {
+els.quickTaskForm?.addEventListener("submit", (event) => {
   event.preventDefault();
-  requestMasterTaskHandoff(els.taskInput.value, els.ownerSelect.value);
+  submitQuickTask(els.quickTaskInput?.value, { clearInput: true, form: els.quickTaskForm });
 });
+document.querySelectorAll("[data-quick-task-prompt]").forEach((button) => {
+  button.addEventListener("click", () => {
+    if (!els.quickTaskInput) return;
+    els.quickTaskInput.value = button.dataset.quickTaskPrompt || "";
+    els.quickTaskInput.focus();
+  });
+});
+els.runtimeToolsBtn?.addEventListener("click", openRuntimeToolsWindow);
+els.cliToolForm?.addEventListener("submit", runCliTool);
+els.verifyToolForm?.addEventListener("submit", runVerifyTool);
+els.ocrToolForm?.addEventListener("submit", runOcrTool);
+els.yoloToolForm?.addEventListener("submit", runYoloTool);
 els.clearTasksBtn?.addEventListener("click", clearTaskQueue);
 els.commentForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -7773,7 +7976,7 @@ document.addEventListener("click", (event) => {
   const handoffAccept = event.target.closest?.("[data-master-handoff-accept]");
   if (handoffAccept) {
     acceptMasterHandoff();
-    if (els.taskInput) els.taskInput.value = "";
+    if (els.quickTaskInput) els.quickTaskInput.value = "";
     return;
   }
   const handoffWorker = event.target.closest?.("[data-master-handoff-worker]");
@@ -7871,7 +8074,7 @@ document.querySelectorAll("[data-auto-agent]").forEach((button) => {
 els.studioClose.addEventListener("click", closeCoderStudio);
 document.querySelectorAll(".tab-button").forEach((button) => {
   button.addEventListener("click", () => {
-    switchView(button.dataset.view);
+    if (button.dataset.view) switchView(button.dataset.view);
   });
 });
 document.querySelectorAll("[data-admin-panel-target]").forEach((button) => {
@@ -9044,17 +9247,10 @@ function switchView(view, options = {}) {
         ? "源文明"
         : runtimeEnvironmentMode
           ? "运行环境"
-          : "QuantumFlow 调度中枢";
+          : "QuantumFlow Agent Mesh";
   if (profileMode) els.pageTitle.textContent = "用户信息中心";
   if (projectRoomMode) els.pageTitle.textContent = "项目房间";
   syncLoginSystemName();
-  if (els.taskInput) {
-    els.taskInput.placeholder = runtimeEnvironmentMode ? "添加运行环境测试 / 页面报错" : "添加开发任务 / 外部消息";
-  }
-  if (els.taskForm) {
-    const submitButton = els.taskForm.querySelector('button[type="submit"]');
-    if (submitButton) submitButton.textContent = runtimeEnvironmentMode ? "记录" : "添加";
-  }
   if (runtimeEnvironmentMode && els.runtimeQueueMetric) {
     els.runtimeQueueMetric.textContent = `${backendQueueStats.pending || 0}/${backendQueueStats.active || 0}`;
     renderRuntimeEnvironment();
@@ -9637,7 +9833,7 @@ async function setupDesktopZoomControl() {
   };
   let currentZoom = await window.quantumflowDesktop.getZoom();
   const savedZoom = Number(localStorage.getItem(zoomStorageKey) || "");
-  if (Number.isFinite(savedZoom) && savedZoom >= 0.6 && savedZoom <= 1.4) {
+  if (Number.isFinite(savedZoom) && savedZoom >= 0.85 && savedZoom <= 1.2) {
     currentZoom = await window.quantumflowDesktop.setZoom(savedZoom);
   }
   render(currentZoom);
@@ -9765,4 +9961,3 @@ connectBackend();
 syncBrowserProjectStateToDatabase();
 watchAppVersion();
 window.setInterval(watchAppVersion, 2500);
-

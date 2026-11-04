@@ -13,6 +13,7 @@ from typing import Any
 class CodexProviderConfig:
     provider_id: str
     name: str
+    provider: str = "openai"
     model: str | None = None
     base_url: str | None = None
     api_key: str | None = None
@@ -65,10 +66,22 @@ def load_codex_provider_config() -> CodexProviderConfig | None:
     return CodexProviderConfig(
         provider_id=str(row["id"]),
         name=str(row["name"] or "cc-switch"),
+        provider=_infer_provider_kind(str(row["name"] or ""), base_url, model),
         model=model,
         base_url=base_url,
         api_key=api_key,
     )
+
+
+def _infer_provider_kind(name: str, base_url: str | None, model: str | None) -> str:
+    text = f"{name} {base_url or ''} {model or ''}".lower()
+    if "deepseek" in text:
+        return "deepseek"
+    if "anthropic" in text or "claude" in text:
+        return "anthropic"
+    if "google" in text or "gemini" in text:
+        return "google_genai"
+    return "openai"
 
 
 def _current_codex_provider_id(cc_home: Path) -> str | None:

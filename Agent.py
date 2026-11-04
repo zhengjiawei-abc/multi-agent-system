@@ -207,11 +207,11 @@ class QuantumFlowRuntime:
 
 def default_runtime() -> QuantumFlowRuntime:
     agents = [
-        Agent("master", "团队负责人", "Master", "#ffc44d", 330, 228),
-        Agent("frontend", "前端开发", "UI Agent", "#7c5cff", 545, 228),
-        Agent("backend", "后端开发", "API Agent", "#22c7d8", 1110, 204),
-        Agent("reviewer", "代码审查者", "Reviewer", "#ff515f", 1120, 360),
-        Agent("tester", "全栈测试", "QA Agent", "#2fe098", 1220, 162),
+        Agent("master", "团队负责人", "Master", "#ffc44d", 745, 58),
+        Agent("frontend", "前端开发", "UI Agent", "#7c5cff", 260, 176),
+        Agent("backend", "后端开发", "API Agent", "#22c7d8", 1230, 176),
+        Agent("reviewer", "代码审查者", "Reviewer", "#ff515f", 260, 438),
+        Agent("tester", "全栈测试", "QA Agent", "#2fe098", 1230, 438),
     ]
     tasks = []
     return QuantumFlowRuntime(agents, tasks)

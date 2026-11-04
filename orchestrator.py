@@ -15,6 +15,7 @@ Design notes (see Multi-Agent/docs/multi-agent-design.md):
 from __future__ import annotations
 
 import hashlib
+import os
 import threading
 import time
 from dataclasses import dataclass, field
@@ -142,7 +143,9 @@ def build_prompt(agent_id: str, title: str, target_key: str) -> str:
         f"目标文件：{target_key}（类型 .{suffix}）\n\n"
         "要求：\n"
         "- 只输出该文件的完整内容，不要解释、不要 Markdown 代码围栏。\n"
-        "- 代码必须可直接运行，命名清晰，包含必要的注释。\n"
+        "- 代码必须可直接运行，命名清晰，包含必要入口和必要的注释。\n"
+        "- 优先使用标准库和项目已有依赖；任务未明确要求时，不要新增外部服务或依赖。\n"
+        "- 如果任务明确需要外部 API，通过环境变量读取配置，禁止硬编码任何密钥。\n"
         "- 不要输出任何 API Key、token 或密钥。\n"
     )
 
@@ -174,8 +177,6 @@ def generate_agent_code(
     Never raises — on exhausted retries or an open breaker it returns the
     template fallback so the pipeline always completes.
     """
-    from LLM import MissingModelKey, invoke_agent  # local import avoids cycle
-
     cid = correlation_id(task_id, agent_id, step)
     with _idempotency_lock:
         if cid in _idempotency_cache:
@@ -199,6 +200,14 @@ def generate_agent_code(
             "error": error,
         }
 
+    try:
+        from LLM import MissingModelKey, invoke_agent  # local import avoids cycle
+    except (ImportError, ModuleNotFoundError) as exc:
+        return finish(fallback(), "fallback", 0, str(exc))
+
+    if os.getenv("QF_DISABLE_LLM", "").strip().lower() in {"1", "true", "yes", "on"}:
+        return finish(fallback(), "fallback", 0, "llm_disabled")
+
     if breaker.is_open(agent_id):
         return finish(fallback(), "fallback", 0, "circuit_open")
 
@@ -214,9 +223,11 @@ def generate_agent_code(
                     raise ValueError("empty LLM response")
                 breaker.record_success(agent_id)
                 return finish(code, "llm", attempt + 1, None)
-            except (MissingModelKey, ImportError) as exc:
+            except MissingModelKey as exc:
                 # Non-transient (no key / missing dependency): don't burn
                 # retries, fall back to the template immediately.
+                return finish(fallback(), "fallback", attempt + 1, str(exc))
+            except ImportError as exc:
                 return finish(fallback(), "fallback", attempt + 1, str(exc))
             except Exception as exc:  # noqa: BLE001 - resilience boundary
                 last_error = str(exc)
