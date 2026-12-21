@@ -1,5 +1,6 @@
 # Python
 .venv/
+.venv-qflow/
 __pycache__/
 *.py[cod]
 *.pyo
@@ -10,7 +11,11 @@ __pycache__/
 .pytest_cache/
 
 # Local runtime data
-quantumflow.db
+quantumflow.db*
+codex_project_index.json
+desktop-electron/_*.mjs
+desktop-electron/_*.png
+client_secret*.json
 my_db/
 generated_repos/
 patches/

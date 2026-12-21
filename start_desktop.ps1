@@ -12,9 +12,6 @@ $existing = Get-CimInstance Win32_Process | Where-Object {
 
 if (-not $existing) {
   $python = Resolve-QuantumFlowPython -Root $root
-  if (-not (Test-QuantumFlowPythonDependencies -Python $python)) {
-    & $python -m pip install -r (Join-Path $root "requirements.txt")
-  }
   Start-Process $python -ArgumentList @("-m", "uvicorn", "server:app", "--host", $bindHost, "--port", "$($config.port)") -WorkingDirectory $root -WindowStyle Hidden | Out-Null
   Start-Sleep -Seconds 5
 }

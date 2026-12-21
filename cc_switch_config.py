@@ -20,6 +20,8 @@ class CodexProviderConfig:
 
 
 def load_codex_provider_config() -> CodexProviderConfig | None:
+    if os.getenv("QF_USE_CC_SWITCH") != "1":
+        return None
     cc_home = Path(os.getenv("CC_SWITCH_HOME") or Path.home() / ".cc-switch")
     provider_id = _current_codex_provider_id(cc_home)
     if not provider_id:

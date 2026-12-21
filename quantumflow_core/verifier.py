@@ -117,8 +117,8 @@ class ProjectVerifier:
             if project_kind == "static":
                 steps.extend(self._verify_static(project, timeout))
 
-        failed = [step for step in steps if step.status == "failed"]
-        ok = not failed and all(step.status != "blocked" for step in steps)
+        failed = [step for step in steps if step.status in {"failed", "blocked"}]
+        ok = not failed
         summary = (
             f"{project_kind} project passed {sum(1 for step in steps if step.status == 'passed')} runtime checks."
             if ok
@@ -167,9 +167,17 @@ class ProjectVerifier:
                 "from app.main import app\n"
                 "with TestClient(app) as client:\n"
                 "    response = client.get('/')\n"
-                "    assert response.status_code < 500, response.text\n"
-                "print('FastAPI application imported and served a real request')\n"
+                "    assert response.status_code == 200, response.status_code\n"
+                "    print('FastAPI application imported and served a real request')\n"
             )
+            if (project / "app/static/app.js").is_file():
+                smoke += (
+                    "    assert 'text/html' in response.headers.get('content-type', '')\n"
+                    "    assert '/static/app.js' in response.text\n"
+                    "    js = client.get('/static/app.js')\n"
+                    "    assert js.status_code == 200 and js.content == open('app/static/app.js','rb').read()\n"
+                    "    assert client.get('/api/health').status_code == 200\n"
+                )
             steps.append(
                 self._run_step(
                     "python.fastapi-smoke",
@@ -227,7 +235,7 @@ class ProjectVerifier:
                 steps.append(
                     VerificationStep(
                         "node.build",
-                        "skipped",
+                        "blocked",
                         reason="Build needs node_modules; enable dependency installation to run it.",
                     )
                 )

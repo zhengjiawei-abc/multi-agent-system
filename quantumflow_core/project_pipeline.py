@@ -57,6 +57,7 @@ class ProjectPipeline:
         allow_install: bool | None = None,
         repair: Callable[[Path, VerificationResult, int], dict[str, str] | None] | None = None,
         max_repair_attempts: int = 2,
+        retain_failed: bool = False,
     ) -> PipelineResult:
         started = time.monotonic()
         project = self.workspace.materialize(project_relative, base_files)
@@ -80,7 +81,7 @@ class ProjectPipeline:
         used = [
             item.target_key
             for item in artifacts
-            if self._artifact_relative(item.target_key) not in overlay_errors
+            if item.target_key not in overlay_errors
         ]
         verification = self.verifier.verify(
             project,
@@ -105,7 +106,7 @@ class ProjectPipeline:
                 if verification.ok:
                     break
 
-        if not verification.ok and artifact_candidates:
+        if not verification.ok and artifact_candidates and not retain_failed:
             rejected.extend(artifact_candidates)
             used = []
             self.workspace.materialize(project_relative, base_files)

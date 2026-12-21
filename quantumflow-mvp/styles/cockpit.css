@@ -1,0 +1,1643 @@
+/* Final runtime website view: feature directory plus embedded project preview. */
+
+body.runtime-environment-mode .app-shell,
+body.desktop-app.runtime-environment-mode .app-shell {
+  display: grid !important;
+  grid-template-columns: 280px minmax(0, 1fr) !important;
+  width: 100vw !important;
+  min-width: 0 !important;
+  height: 100vh !important;
+  overflow: hidden !important;
+}
+
+body.runtime-environment-mode .sidebar,
+body.desktop-app.runtime-environment-mode .sidebar {
+  display: flex !important;
+}
+
+body.runtime-environment-mode .main,
+body.desktop-app.runtime-environment-mode .main {
+  grid-column: 2 !important;
+  display: grid !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  width: 100% !important;
+  height: 100vh !important;
+  min-width: 0 !important;
+  overflow: auto !important;
+  padding: 18px 20px 22px !important;
+  background: #090d18 !important;
+}
+
+body.runtime-environment-mode .topbar,
+body.desktop-app.runtime-environment-mode .topbar {
+  grid-row: 1 !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 50 !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 72px !important;
+  margin: 0 0 14px !important;
+  padding: 12px 16px !important;
+  border: 1px solid rgba(56, 68, 112, 0.62) !important;
+  border-radius: 8px !important;
+  background: rgba(9, 13, 24, 0.95) !important;
+  overflow: visible !important;
+}
+
+body.runtime-environment-mode .runtime-environment-view.active,
+body.desktop-app.runtime-environment-mode .runtime-environment-view.active {
+  grid-row: 2 !important;
+  position: static !important;
+  inset: auto !important;
+  top: auto !important;
+  bottom: auto !important;
+  z-index: auto !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit,
+body.desktop-app.runtime-environment-mode .runtime-cockpit {
+  display: grid !important;
+  grid-template-rows: auto minmax(560px, 1fr) auto !important;
+  gap: 12px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-head,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 172px !important;
+  height: auto !important;
+  min-height: 94px !important;
+  padding: 16px !important;
+  border-radius: 8px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-head h2,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head h2 {
+  font-size: 28px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-head p,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head p {
+  white-space: normal !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-status,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-status {
+  position: static !important;
+  width: auto !important;
+  height: auto !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-body,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-body {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 360px !important;
+  gap: 12px !important;
+  height: auto !important;
+  min-height: 560px !important;
+}
+
+body.runtime-environment-mode .runtime-floating-actions,
+body.desktop-app.runtime-environment-mode .runtime-floating-actions {
+  position: static !important;
+  display: grid !important;
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  width: 100% !important;
+  height: auto !important;
+  gap: 10px !important;
+  pointer-events: auto !important;
+}
+
+body.runtime-environment-mode .runtime-primary-actions,
+body.desktop-app.runtime-environment-mode .runtime-primary-actions,
+body.runtime-environment-mode .runtime-nav-actions,
+body.desktop-app.runtime-environment-mode .runtime-nav-actions {
+  position: static !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+body.runtime-environment-mode .runtime-nav-actions,
+body.desktop-app.runtime-environment-mode .runtime-nav-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+body.runtime-environment-mode .runtime-floating-actions button,
+body.desktop-app.runtime-environment-mode .runtime-floating-actions button,
+body.runtime-environment-mode .runtime-action-stack button,
+body.desktop-app.runtime-environment-mode .runtime-action-stack button,
+body.runtime-environment-mode .runtime-mini-nav button,
+body.desktop-app.runtime-environment-mode .runtime-mini-nav button {
+  min-height: 36px !important;
+  height: auto !important;
+  padding: 8px 10px !important;
+  border-radius: 7px !important;
+  white-space: normal !important;
+}
+
+body.runtime-environment-mode .runtime-live-surface,
+body.desktop-app.runtime-environment-mode .runtime-live-surface {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  min-height: 560px !important;
+}
+
+body.runtime-environment-mode .runtime-control-dock,
+body.desktop-app.runtime-environment-mode .runtime-control-dock {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  grid-template-rows: auto auto auto !important;
+  align-content: start !important;
+  gap: 10px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+body.runtime-environment-mode .runtime-project-summary,
+body.desktop-app.runtime-environment-mode .runtime-project-summary {
+  grid-column: 1 !important;
+  grid-row: auto !important;
+  height: auto !important;
+  min-height: 132px !important;
+}
+
+body.runtime-environment-mode .runtime-action-stack,
+body.desktop-app.runtime-environment-mode .runtime-action-stack,
+body.runtime-environment-mode .runtime-mini-nav,
+body.desktop-app.runtime-environment-mode .runtime-mini-nav {
+  position: static !important;
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 12px !important;
+  border: 1px solid rgba(56, 68, 112, 0.62) !important;
+  border-radius: 8px !important;
+  background: rgba(13, 18, 35, 0.88) !important;
+}
+
+body.runtime-environment-mode .runtime-mini-nav span,
+body.desktop-app.runtime-environment-mode .runtime-mini-nav span {
+  grid-column: 1 / -1 !important;
+  color: #8fa6d8 !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  text-transform: uppercase !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-foot,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-foot {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+@media (max-width: 1240px) {
+  body.runtime-environment-mode .runtime-cockpit-body,
+  body.desktop-app.runtime-environment-mode .runtime-cockpit-body {
+    grid-template-columns: 1fr !important;
+  }
+
+  body.runtime-environment-mode .runtime-floating-actions,
+  body.desktop-app.runtime-environment-mode .runtime-floating-actions,
+  body.runtime-environment-mode .runtime-control-dock,
+  body.desktop-app.runtime-environment-mode .runtime-control-dock,
+  body.runtime-environment-mode .runtime-live-surface,
+  body.desktop-app.runtime-environment-mode .runtime-live-surface {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+  }
+}
+
+/* Runtime project preview: the center is the live project surface; controls stay below. */
+
+body.runtime-environment-mode .runtime-board,
+body.desktop-app.runtime-environment-mode .runtime-board {
+  grid-template-rows: auto minmax(420px, 1fr) auto auto !important;
+  gap: 14px !important;
+}
+
+body.runtime-environment-mode .runtime-board-hero,
+body.desktop-app.runtime-environment-mode .runtime-board-hero {
+  min-height: 92px !important;
+  padding: 16px 18px !important;
+  border-color: rgba(56, 68, 112, 0.72) !important;
+  background:
+    linear-gradient(120deg, rgba(33, 214, 231, 0.12), rgba(47, 224, 152, 0.07) 48%, rgba(255, 196, 77, 0.06)),
+    #10172b !important;
+}
+
+body.runtime-environment-mode .runtime-board-hero h2,
+body.desktop-app.runtime-environment-mode .runtime-board-hero h2 {
+  margin: 4px 0 !important;
+  font-size: 28px !important;
+}
+
+body.runtime-environment-mode .runtime-board-hero p,
+body.desktop-app.runtime-environment-mode .runtime-board-hero p {
+  max-width: 980px !important;
+  font-size: 13px !important;
+}
+
+body.runtime-environment-mode .runtime-board-score,
+body.desktop-app.runtime-environment-mode .runtime-board-score {
+  min-height: 70px !important;
+  border-radius: 8px !important;
+}
+
+body.runtime-environment-mode .runtime-board-score strong,
+body.desktop-app.runtime-environment-mode .runtime-board-score strong {
+  font-size: 28px !important;
+}
+
+body.runtime-environment-mode .runtime-board-main,
+body.desktop-app.runtime-environment-mode .runtime-board-main {
+  grid-template-columns: minmax(0, 1fr) 220px !important;
+  min-height: 420px !important;
+}
+
+.runtime-preview-window {
+  display: grid;
+  grid-template-rows: 42px minmax(0, 1fr);
+  min-width: 0;
+  min-height: 420px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 68, 112, 0.86);
+  border-radius: 8px;
+  background: #070b15;
+}
+
+.runtime-preview-chrome {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 1px solid rgba(56, 68, 112, 0.72);
+  background: #10172b;
+}
+
+.runtime-preview-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.runtime-preview-dots b {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #ff5f57;
+}
+
+.runtime-preview-dots b:nth-child(2) {
+  background: #ffc44d;
+}
+
+.runtime-preview-dots b:nth-child(3) {
+  background: #2fe098;
+}
+
+.runtime-preview-address {
+  min-width: 0;
+  height: 26px;
+  overflow: hidden;
+  padding: 5px 10px;
+  border: 1px solid rgba(56, 68, 112, 0.76);
+  border-radius: 6px;
+  background: rgba(7, 11, 21, 0.92);
+  color: #8fa6d8;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runtime-preview-chrome button {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid rgba(33, 214, 231, 0.4);
+  border-radius: 6px;
+  background: rgba(33, 214, 231, 0.1);
+  color: #dff8ff;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.runtime-preview-chrome button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45 !important;
+}
+
+.runtime-preview-stage {
+  position: relative;
+  min-height: 0;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+    #0b1020;
+  background-size: 32px 32px;
+}
+
+.runtime-preview-stage iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: #fff;
+}
+
+.runtime-preview-stage iframe.active {
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+
+.runtime-preview-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 30px;
+  text-align: center;
+}
+
+.runtime-preview-empty.hidden {
+  display: none !important;
+}
+
+.runtime-preview-empty span {
+  color: #21d6e7;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.runtime-preview-empty strong {
+  color: #edf3ff;
+  font-size: 24px;
+}
+
+.runtime-preview-empty p {
+  max-width: 520px;
+  margin: 0;
+  color: #8fa6d8;
+  line-height: 1.55;
+}
+
+body.runtime-environment-mode .runtime-quick-actions,
+body.desktop-app.runtime-environment-mode .runtime-quick-actions {
+  display: grid !important;
+  align-content: start !important;
+  gap: 8px !important;
+  min-height: 0 !important;
+  padding: 12px !important;
+}
+
+.runtime-quick-actions button {
+  min-height: 38px;
+  border: 1px solid rgba(56, 68, 112, 0.86);
+  border-radius: 7px;
+  background: rgba(16, 23, 43, 0.94);
+  color: #dbe6ff;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.runtime-quick-actions button:hover {
+  border-color: rgba(33, 214, 231, 0.7);
+  color: #dff8ff;
+}
+
+body.runtime-environment-mode .runtime-project-panel,
+body.desktop-app.runtime-environment-mode .runtime-project-panel {
+  padding: 14px !important;
+  background: rgba(13, 18, 35, 0.86) !important;
+}
+
+body.runtime-environment-mode .runtime-project-grid,
+body.desktop-app.runtime-environment-mode .runtime-project-grid {
+  grid-template-columns: minmax(0, 1fr) 260px !important;
+}
+
+body.runtime-environment-mode .runtime-project-copy,
+body.desktop-app.runtime-environment-mode .runtime-project-copy {
+  min-height: 92px !important;
+  padding: 14px !important;
+}
+
+body.runtime-environment-mode .runtime-project-copy h3,
+body.desktop-app.runtime-environment-mode .runtime-project-copy h3 {
+  font-size: 18px !important;
+}
+
+body.runtime-environment-mode .runtime-project-actions,
+body.desktop-app.runtime-environment-mode .runtime-project-actions {
+  gap: 8px !important;
+}
+
+body.runtime-environment-mode .runtime-project-actions button,
+body.desktop-app.runtime-environment-mode .runtime-project-actions button {
+  min-height: 38px !important;
+}
+
+body.runtime-environment-mode .runtime-board-metrics,
+body.desktop-app.runtime-environment-mode .runtime-board-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+
+body.runtime-environment-mode .runtime-board-metrics article,
+body.desktop-app.runtime-environment-mode .runtime-board-metrics article {
+  padding: 12px 14px !important;
+}
+
+body.runtime-environment-mode .runtime-board-metrics strong,
+body.desktop-app.runtime-environment-mode .runtime-board-metrics strong {
+  font-size: 22px !important;
+}
+
+@media (max-width: 1180px) {
+  body.runtime-environment-mode .runtime-board-main,
+  body.desktop-app.runtime-environment-mode .runtime-board-main,
+  body.runtime-environment-mode .runtime-project-grid,
+  body.desktop-app.runtime-environment-mode .runtime-project-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  body.runtime-environment-mode .runtime-board-metrics,
+  body.desktop-app.runtime-environment-mode .runtime-board-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* Runtime preview polish: softer frame, larger viewport, calmer controls. */
+
+body.runtime-environment-mode .runtime-board,
+body.desktop-app.runtime-environment-mode .runtime-board {
+  grid-template-rows: auto minmax(470px, 1fr) auto auto !important;
+  gap: 12px !important;
+}
+
+body.runtime-environment-mode .runtime-board-hero,
+body.desktop-app.runtime-environment-mode .runtime-board-hero,
+body.runtime-environment-mode .runtime-project-panel,
+body.desktop-app.runtime-environment-mode .runtime-project-panel,
+body.runtime-environment-mode .runtime-board-metrics article,
+body.desktop-app.runtime-environment-mode .runtime-board-metrics article,
+body.runtime-environment-mode .runtime-quick-actions,
+body.desktop-app.runtime-environment-mode .runtime-quick-actions {
+  border-color: rgba(56, 68, 112, 0.58) !important;
+  box-shadow: none !important;
+}
+
+body.runtime-environment-mode .runtime-board-main,
+body.desktop-app.runtime-environment-mode .runtime-board-main {
+  grid-template-columns: minmax(0, 1fr) 200px !important;
+  gap: 12px !important;
+  min-height: 470px !important;
+}
+
+.runtime-preview-window {
+  grid-template-rows: 38px minmax(0, 1fr) !important;
+  min-height: 470px !important;
+  border-color: rgba(78, 95, 145, 0.72) !important;
+  border-radius: 10px !important;
+  background: #050914 !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.025),
+    0 18px 44px rgba(0, 0, 0, 0.22) !important;
+}
+
+.runtime-preview-chrome {
+  padding: 0 10px !important;
+  border-bottom-color: rgba(56, 68, 112, 0.54) !important;
+  background: rgba(13, 19, 35, 0.94) !important;
+}
+
+.runtime-preview-address {
+  height: 24px !important;
+  border-color: rgba(78, 95, 145, 0.58) !important;
+  background: rgba(5, 9, 20, 0.9) !important;
+  color: #9eb0da !important;
+}
+
+.runtime-preview-stage {
+  overflow: hidden;
+  padding: 28px 36px !important;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(33, 214, 231, 0.08), transparent 38%),
+    #060a16 !important;
+}
+
+.runtime-preview-stage iframe {
+  inset: 28px 36px !important;
+  width: calc(100% - 72px) !important;
+  height: calc(100% - 56px) !important;
+  border: 1px solid rgba(78, 95, 145, 0.5) !important;
+  border-radius: 10px !important;
+  background: #081020 !important;
+  transform: scale(0.92);
+  transform-origin: center center;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.35) !important;
+}
+
+.runtime-preview-stage iframe.active {
+  opacity: 1 !important;
+}
+
+.runtime-preview-empty {
+  inset: 28px 36px !important;
+  border: 1px dashed rgba(78, 95, 145, 0.5);
+  border-radius: 10px;
+  background: rgba(9, 14, 28, 0.58);
+}
+
+body.runtime-environment-mode .runtime-quick-actions,
+body.desktop-app.runtime-environment-mode .runtime-quick-actions {
+  border-radius: 10px !important;
+  background: rgba(10, 15, 30, 0.74) !important;
+}
+
+.runtime-quick-actions button {
+  min-height: 34px !important;
+  border-color: rgba(78, 95, 145, 0.56) !important;
+  background: rgba(16, 23, 43, 0.68) !important;
+  font-size: 11px !important;
+}
+
+body.runtime-environment-mode .runtime-project-panel,
+body.desktop-app.runtime-environment-mode .runtime-project-panel {
+  padding: 12px !important;
+  border-radius: 10px !important;
+  background: rgba(10, 15, 30, 0.82) !important;
+}
+
+body.runtime-environment-mode .runtime-project-copy,
+body.desktop-app.runtime-environment-mode .runtime-project-copy {
+  min-height: 78px !important;
+  border-color: rgba(33, 214, 231, 0.24) !important;
+  background: rgba(13, 19, 35, 0.74) !important;
+}
+
+body.runtime-environment-mode .runtime-project-copy p,
+body.desktop-app.runtime-environment-mode .runtime-project-copy p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+body.runtime-environment-mode .runtime-project-actions button,
+body.desktop-app.runtime-environment-mode .runtime-project-actions button {
+  min-height: 34px !important;
+  border-radius: 7px !important;
+}
+
+body.runtime-environment-mode .runtime-board-metrics,
+body.desktop-app.runtime-environment-mode .runtime-board-metrics {
+  gap: 8px !important;
+}
+
+body.runtime-environment-mode .runtime-board-metrics article,
+body.desktop-app.runtime-environment-mode .runtime-board-metrics article {
+  background: rgba(10, 15, 30, 0.72) !important;
+}
+
+/* Runtime sidebar copy: make the left rail describe the test environment. */
+
+body.runtime-environment-mode .brand-title,
+body.desktop-app.runtime-environment-mode .brand-title {
+  font-size: 0 !important;
+}
+
+body.runtime-environment-mode .brand-title::after,
+body.desktop-app.runtime-environment-mode .brand-title::after {
+  content: "运行环境";
+  font-size: 16px;
+}
+
+body.runtime-environment-mode .brand-subtitle,
+body.desktop-app.runtime-environment-mode .brand-subtitle {
+  font-size: 0 !important;
+}
+
+body.runtime-environment-mode .brand-subtitle::after,
+body.desktop-app.runtime-environment-mode .brand-subtitle::after {
+  content: "Project Testbed";
+  color: #8fa6d8;
+  font-size: 12px;
+}
+
+body.runtime-environment-mode .sidebar .side-section:first-of-type .section-title span:first-child,
+body.desktop-app.runtime-environment-mode .sidebar .side-section:first-of-type .section-title span:first-child,
+body.runtime-environment-mode .sidebar .side-section:nth-of-type(2) .section-title span:first-child,
+body.desktop-app.runtime-environment-mode .sidebar .side-section:nth-of-type(2) .section-title span:first-child {
+  font-size: 0 !important;
+}
+
+body.runtime-environment-mode .sidebar .side-section:first-of-type .section-title span:first-child::after,
+body.desktop-app.runtime-environment-mode .sidebar .side-section:first-of-type .section-title span:first-child::after {
+  content: "预览状态";
+  font-size: 12px;
+}
+
+body.runtime-environment-mode .sidebar .side-section:nth-of-type(2) .section-title span:first-child::after,
+body.desktop-app.runtime-environment-mode .sidebar .side-section:nth-of-type(2) .section-title span:first-child::after {
+  content: "测试环境";
+  font-size: 12px;
+}
+
+body.runtime-environment-mode .team-card strong,
+body.desktop-app.runtime-environment-mode .team-card strong,
+body.runtime-environment-mode .team-card small,
+body.desktop-app.runtime-environment-mode .team-card small {
+  font-size: 0 !important;
+}
+
+body.runtime-environment-mode .team-card strong::after,
+body.desktop-app.runtime-environment-mode .team-card strong::after {
+  content: "项目 Web UI 预览";
+  color: #edf3ff;
+  font-size: 13px;
+}
+
+body.runtime-environment-mode .team-card small::after,
+body.desktop-app.runtime-environment-mode .team-card small::after {
+  content: "本地运行 / 可视化测试 / Agent 纠错";
+  color: #8fa6d8;
+  font-size: 11px;
+}
+
+body.runtime-environment-mode .task-form::before,
+body.desktop-app.runtime-environment-mode .task-form::before {
+  content: "运行环境任务";
+  grid-column: 1 / -1;
+  color: #21d6e7;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+body.runtime-environment-mode .sidebar .side-section:first-of-type .count-pill,
+body.desktop-app.runtime-environment-mode .sidebar .side-section:first-of-type .count-pill {
+  font-size: 0 !important;
+}
+
+body.runtime-environment-mode .sidebar .side-section:first-of-type .count-pill::after,
+body.desktop-app.runtime-environment-mode .sidebar .side-section:first-of-type .count-pill::after {
+  content: "Live";
+  font-size: 11px;
+}
+
+body.runtime-environment-mode .task-empty strong,
+body.desktop-app.runtime-environment-mode .task-empty strong,
+body.runtime-environment-mode .task-empty span,
+body.desktop-app.runtime-environment-mode .task-empty span {
+  font-size: 0 !important;
+}
+
+body.runtime-environment-mode .task-empty strong::after,
+body.desktop-app.runtime-environment-mode .task-empty strong::after {
+  content: "等待项目运行";
+  font-size: 12px;
+}
+
+body.runtime-environment-mode .task-empty span::after,
+body.desktop-app.runtime-environment-mode .task-empty span::after {
+  content: "启动 Web UI 后，可在中间可视化窗口测试页面并回传错误。";
+  font-size: 11px;
+}
+
+/* Runtime cockpit rewrite. */
+
+body.runtime-environment-mode .runtime-environment-view.active,
+body.desktop-app.runtime-environment-mode .runtime-environment-view.active {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  background: transparent !important;
+}
+
+.runtime-cockpit {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+}
+
+.runtime-cockpit-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 16px;
+  align-items: stretch;
+  min-height: 96px;
+  padding: 16px;
+  border: 1px solid rgba(56, 68, 112, 0.58);
+  border-radius: 12px;
+  background:
+    linear-gradient(110deg, rgba(33, 214, 231, 0.12), rgba(47, 224, 152, 0.06) 45%, rgba(255, 196, 77, 0.04)),
+    rgba(12, 18, 34, 0.92);
+}
+
+.runtime-cockpit-head span,
+.runtime-project-summary span,
+.runtime-mini-nav span,
+.runtime-cockpit-foot span {
+  display: block;
+  color: #8fa6d8;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.runtime-cockpit-head h2 {
+  margin: 5px 0 4px;
+  color: #edf3ff;
+  font-size: 30px;
+  line-height: 1.05;
+}
+
+.runtime-cockpit-head p {
+  margin: 0;
+  color: #aab7d6;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.runtime-cockpit-status {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid rgba(47, 224, 152, 0.42);
+  border-radius: 10px;
+  background: rgba(47, 224, 152, 0.08);
+}
+
+.runtime-cockpit-status b {
+  color: #8ddcc9;
+  font-size: 12px;
+}
+
+.runtime-cockpit-status strong {
+  color: #2fe098;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.runtime-cockpit-status span {
+  color: #8fa6d8;
+  font-size: 11px;
+}
+
+.runtime-cockpit-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 14px;
+  min-height: 0;
+}
+
+.runtime-live-surface {
+  display: grid;
+  grid-template-rows: 40px minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(78, 95, 145, 0.68);
+  border-radius: 12px;
+  background: #050914;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.24);
+}
+
+.runtime-live-toolbar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 0 12px;
+  border-bottom: 1px solid rgba(56, 68, 112, 0.52);
+  background: rgba(13, 19, 35, 0.96);
+}
+
+.runtime-live-dots {
+  display: flex;
+  gap: 6px;
+}
+
+.runtime-live-dots b {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: #ff5f57;
+}
+
+.runtime-live-dots b:nth-child(2) {
+  background: #ffc44d;
+}
+
+.runtime-live-dots b:nth-child(3) {
+  background: #2fe098;
+}
+
+.runtime-live-address {
+  min-width: 0;
+  height: 24px;
+  overflow: hidden;
+  padding: 5px 10px;
+  border: 1px solid rgba(78, 95, 145, 0.56);
+  border-radius: 7px;
+  background: rgba(5, 9, 20, 0.9);
+  color: #9eb0da;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.runtime-live-toolbar button,
+.runtime-action-stack button,
+.runtime-mini-nav button {
+  border: 1px solid rgba(33, 214, 231, 0.36);
+  border-radius: 8px;
+  background: rgba(33, 214, 231, 0.1);
+  color: #dff8ff;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.runtime-live-toolbar button {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 12px;
+}
+
+.runtime-live-frame {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  padding: 18px;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(33, 214, 231, 0.08), transparent 36%),
+    #060a16;
+}
+
+.runtime-live-frame iframe {
+  position: absolute;
+  inset: 18px;
+  width: calc(100% - 36px);
+  height: calc(100% - 36px);
+  border: 1px solid rgba(78, 95, 145, 0.52);
+  border-radius: 10px;
+  background: #081020;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.94);
+  transform-origin: center center;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.32);
+}
+
+.runtime-live-frame iframe.active {
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+
+.runtime-live-empty {
+  position: absolute;
+  inset: 18px;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: 28px;
+  border: 1px dashed rgba(78, 95, 145, 0.5);
+  border-radius: 10px;
+  background: rgba(9, 14, 28, 0.62);
+  text-align: center;
+}
+
+.runtime-live-empty.hidden,
+.runtime-live-empty.is-hidden {
+  display: none !important;
+}
+
+.runtime-live-empty span {
+  color: #21d6e7;
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.runtime-live-empty strong {
+  color: #edf3ff;
+  font-size: 24px;
+}
+
+.runtime-live-empty p {
+  max-width: 520px;
+  margin: 0;
+  color: #8fa6d8;
+  line-height: 1.55;
+}
+
+.runtime-control-dock {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 12px;
+  min-height: 0;
+}
+
+.runtime-project-summary,
+.runtime-repo-test-panel,
+.runtime-action-stack,
+.runtime-mini-nav {
+  border: 1px solid rgba(56, 68, 112, 0.58);
+  border-radius: 12px;
+  background: rgba(10, 15, 30, 0.82);
+}
+
+.runtime-project-summary {
+  display: grid;
+  align-content: start;
+  gap: 9px;
+  min-height: 0;
+  overflow: hidden;
+  padding: 14px;
+}
+
+.runtime-project-summary h3 {
+  margin: 0;
+  color: #edf3ff;
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.runtime-project-summary p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: #aab7d6;
+  font-size: 12px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 11;
+  white-space: pre-wrap;
+}
+
+.runtime-action-stack,
+.runtime-mini-nav {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+
+.runtime-repo-test-panel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+
+.runtime-repo-test-head {
+  display: grid;
+  gap: 3px;
+}
+
+.runtime-repo-test-head span,
+.runtime-repo-test-panel label span {
+  color: #2fe098;
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.runtime-repo-test-head strong {
+  color: #edf3ff;
+  font-size: 14px;
+}
+
+.runtime-repo-test-panel label {
+  display: grid;
+  gap: 6px;
+}
+
+.runtime-repo-test-panel select {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid rgba(78, 140, 255, 0.48);
+  border-radius: 7px;
+  background: #0f172d;
+  color: #edf3ff;
+  padding: 0 9px;
+}
+
+.runtime-repo-test-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.runtime-repo-test-actions button {
+  min-height: 34px;
+  border: 1px solid rgba(47, 224, 152, 0.52);
+  border-radius: 7px;
+  background: rgba(47, 224, 152, 0.12);
+  color: #edf3ff;
+  font-weight: 900;
+}
+
+.runtime-repo-test-actions button:last-child {
+  border-color: rgba(33, 214, 231, 0.5);
+  background: rgba(33, 214, 231, 0.1);
+}
+
+.runtime-repo-test-actions button:nth-child(2) {
+  border-color: rgba(255, 196, 77, 0.52);
+  background: rgba(255, 196, 77, 0.12);
+}
+
+.runtime-repo-test-output {
+  min-height: 52px;
+  max-height: 128px;
+  overflow: auto;
+  border: 1px solid rgba(143, 155, 184, 0.24);
+  border-radius: 7px;
+  background: rgba(5, 10, 22, 0.44);
+  color: #c7d2f3;
+  font-size: 12px;
+  line-height: 1.55;
+  padding: 9px;
+}
+
+.runtime-repo-test-output strong,
+.runtime-repo-test-output em {
+  display: block;
+}
+
+.runtime-repo-test-output ul {
+  margin: 7px 0;
+  padding-left: 18px;
+}
+
+.runtime-repo-test-output em {
+  color: #8f9bb8;
+  font-style: normal;
+}
+
+.runtime-action-stack button {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+.runtime-action-stack button:first-child {
+  border-color: rgba(47, 224, 152, 0.42);
+  background: rgba(47, 224, 152, 0.12);
+  color: #dfffee;
+}
+
+.runtime-action-stack button:last-child {
+  border-color: rgba(255, 196, 77, 0.42);
+  background: rgba(255, 196, 77, 0.11);
+  color: #fff0c9;
+}
+
+.runtime-mini-nav button {
+  min-height: 34px;
+  border-color: rgba(78, 95, 145, 0.56);
+  background: rgba(16, 23, 43, 0.68);
+  color: #dbe6ff;
+  font-size: 11px;
+}
+
+.runtime-cockpit-foot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.runtime-cockpit-foot article {
+  padding: 12px 14px;
+  border: 1px solid rgba(56, 68, 112, 0.58);
+  border-radius: 10px;
+  background: rgba(10, 15, 30, 0.72);
+}
+
+.runtime-cockpit-foot strong {
+  display: block;
+  margin-top: 5px;
+  color: #edf3ff;
+  font-size: 22px;
+}
+
+.runtime-cockpit-foot em {
+  display: block;
+  margin-top: 2px;
+  color: #8fa6d8;
+  font-size: 12px;
+  font-style: normal;
+}
+
+@media (max-width: 1280px) {
+  .runtime-cockpit-body {
+    grid-template-columns: 1fr;
+  }
+
+  .runtime-control-dock {
+    grid-template-columns: 1fr 280px;
+    grid-template-rows: auto auto;
+  }
+
+  .runtime-mini-nav {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Runtime cockpit hard layout fix: bypass old runtime height rules. */
+
+body.runtime-environment-mode .main,
+body.desktop-app.runtime-environment-mode .main {
+  height: 100vh !important;
+  overflow: hidden !important;
+}
+
+body.runtime-environment-mode .runtime-environment-view.active,
+body.desktop-app.runtime-environment-mode .runtime-environment-view.active {
+  position: fixed !important;
+  left: 198px !important;
+  right: 0 !important;
+  top: 92px !important;
+  bottom: 0 !important;
+  z-index: 35 !important;
+  display: block !important;
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 14px 16px 16px !important;
+  background: #070b15 !important;
+}
+
+body.desktop-app.runtime-environment-mode .runtime-environment-view.active {
+  top: calc(var(--desktop-chrome-height) + 92px) !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit,
+body.desktop-app.runtime-environment-mode .runtime-cockpit {
+  display: grid !important;
+  grid-template-rows: 86px minmax(0, 1fr) 74px !important;
+  gap: 12px !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-head,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head {
+  min-height: 0 !important;
+  height: 86px !important;
+  padding: 12px 14px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-head h2,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head h2 {
+  font-size: 26px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-status,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-status {
+  padding: 10px 12px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-body,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-body {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 300px !important;
+  gap: 12px !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+body.runtime-environment-mode .runtime-live-surface,
+body.desktop-app.runtime-environment-mode .runtime-live-surface,
+body.runtime-environment-mode .runtime-control-dock,
+body.desktop-app.runtime-environment-mode .runtime-control-dock {
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+body.runtime-environment-mode .runtime-live-frame,
+body.desktop-app.runtime-environment-mode .runtime-live-frame {
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-foot,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-foot {
+  height: 74px !important;
+  min-height: 0 !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-foot article,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-foot article {
+  min-height: 0 !important;
+  padding: 10px 12px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-foot strong,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-foot strong {
+  font-size: 18px !important;
+}
+
+/* Runtime clean room: one preview, one control strip, no noisy side rail. */
+
+body.runtime-environment-mode .app-shell,
+body.desktop-app.runtime-environment-mode .app-shell {
+  grid-template-columns: 1fr !important;
+}
+
+body.runtime-environment-mode .sidebar,
+body.desktop-app.runtime-environment-mode .sidebar {
+  display: none !important;
+}
+
+body.runtime-environment-mode .main,
+body.desktop-app.runtime-environment-mode .main {
+  grid-column: 1 !important;
+  padding: 18px 22px !important;
+  background: #070b15 !important;
+}
+
+body.runtime-environment-mode .runtime-environment-view.active,
+body.desktop-app.runtime-environment-mode .runtime-environment-view.active {
+  left: 0 !important;
+  top: 90px !important;
+  padding: 12px 22px 18px !important;
+}
+
+body.desktop-app.runtime-environment-mode .runtime-environment-view.active {
+  top: calc(var(--desktop-chrome-height) + 90px) !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit,
+body.desktop-app.runtime-environment-mode .runtime-cockpit {
+  grid-template-rows: 72px minmax(0, 1fr) auto !important;
+  gap: 10px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-head,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  height: 72px !important;
+  min-height: 72px !important;
+  padding: 12px 14px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-head h2,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head h2 {
+  margin: 2px 0 !important;
+  font-size: 24px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-head p,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.runtime-environment-mode .runtime-cockpit-status,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-status {
+  width: 180px !important;
+  padding: 9px 12px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-body,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-body {
+  grid-template-columns: 1fr !important;
+  grid-template-rows: minmax(0, 1fr) auto !important;
+  gap: 10px !important;
+}
+
+body.runtime-environment-mode .runtime-live-surface,
+body.desktop-app.runtime-environment-mode .runtime-live-surface {
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+
+body.runtime-environment-mode .runtime-live-frame,
+body.desktop-app.runtime-environment-mode .runtime-live-frame {
+  padding: 10px !important;
+}
+
+body.runtime-environment-mode .runtime-live-frame iframe,
+body.desktop-app.runtime-environment-mode .runtime-live-frame iframe {
+  inset: 10px !important;
+  width: calc((100% - 20px) / 0.78) !important;
+  height: calc((100% - 20px) / 0.78) !important;
+  transform: scale(0.78) !important;
+  transform-origin: top left !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+body.runtime-environment-mode .runtime-control-dock,
+body.desktop-app.runtime-environment-mode .runtime-control-dock {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 520px !important;
+  grid-template-rows: auto auto !important;
+  gap: 8px !important;
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+body.runtime-environment-mode .runtime-project-summary,
+body.desktop-app.runtime-environment-mode .runtime-project-summary {
+  grid-column: 1 !important;
+  grid-row: 1 / span 2 !important;
+  min-height: 96px !important;
+  padding: 12px !important;
+}
+
+body.runtime-environment-mode .runtime-project-summary h3,
+body.desktop-app.runtime-environment-mode .runtime-project-summary h3 {
+  font-size: 16px !important;
+}
+
+body.runtime-environment-mode .runtime-project-summary p,
+body.desktop-app.runtime-environment-mode .runtime-project-summary p {
+  -webkit-line-clamp: 3 !important;
+}
+
+body.runtime-environment-mode .runtime-action-stack,
+body.desktop-app.runtime-environment-mode .runtime-action-stack {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+body.runtime-environment-mode .runtime-action-stack button,
+body.desktop-app.runtime-environment-mode .runtime-action-stack button {
+  min-height: 42px !important;
+}
+
+body.runtime-environment-mode .runtime-mini-nav,
+body.desktop-app.runtime-environment-mode .runtime-mini-nav {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+body.runtime-environment-mode .runtime-mini-nav span,
+body.desktop-app.runtime-environment-mode .runtime-mini-nav span {
+  display: none !important;
+}
+
+/* Runtime floating actions: independent horizontal bar, not tied to old grids. */
+
+body.runtime-environment-mode .runtime-floating-actions,
+body.desktop-app.runtime-environment-mode .runtime-floating-actions {
+  position: fixed !important;
+  top: 16px !important;
+  right: 14px !important;
+  z-index: 10020 !important;
+  display: block !important;
+  width: 820px !important;
+  height: 72px !important;
+  pointer-events: auto !important;
+}
+
+body.desktop-app.runtime-environment-mode .runtime-floating-actions {
+  top: calc(var(--desktop-chrome-height) + 16px) !important;
+}
+
+.runtime-primary-actions,
+.runtime-nav-actions {
+  display: grid;
+  gap: 6px;
+}
+
+.runtime-primary-actions {
+  position: absolute;
+  top: 0;
+  left: 0;
+  grid-template-columns: repeat(3, 116px);
+}
+
+.runtime-nav-actions {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  grid-template-columns: repeat(4, 96px);
+}
+
+body.runtime-environment-mode .runtime-floating-actions button,
+body.desktop-app.runtime-environment-mode .runtime-floating-actions button {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 8px !important;
+  border: 1px solid rgba(78, 95, 145, 0.66) !important;
+  border-radius: 8px !important;
+  background: rgba(16, 23, 43, 0.88) !important;
+  color: #dbe6ff !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+
+body.runtime-environment-mode .runtime-primary-actions button:nth-child(1),
+body.desktop-app.runtime-environment-mode .runtime-primary-actions button:nth-child(1) {
+  border-color: rgba(47, 224, 152, 0.58) !important;
+  background: rgba(47, 224, 152, 0.13) !important;
+  color: #dfffee !important;
+}
+
+body.runtime-environment-mode .runtime-primary-actions button:nth-child(2),
+body.desktop-app.runtime-environment-mode .runtime-primary-actions button:nth-child(2) {
+  border-color: rgba(33, 214, 231, 0.58) !important;
+  background: rgba(33, 214, 231, 0.13) !important;
+  color: #dff8ff !important;
+}
+
+body.runtime-environment-mode .runtime-primary-actions button:nth-child(3),
+body.desktop-app.runtime-environment-mode .runtime-primary-actions button:nth-child(3) {
+  border-color: rgba(255, 196, 77, 0.55) !important;
+  background: rgba(255, 196, 77, 0.12) !important;
+  color: #fff0c9 !important;
+}
+
+body.runtime-environment-mode .runtime-action-stack,
+body.desktop-app.runtime-environment-mode .runtime-action-stack,
+body.runtime-environment-mode .runtime-mini-nav,
+body.desktop-app.runtime-environment-mode .runtime-mini-nav {
+  display: none !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-head,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head {
+  padding-right: 430px !important;
+}
+
+/* Runtime swap: actions at top-right, status at bottom-right. */
+
+body.runtime-environment-mode .runtime-cockpit-head,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head {
+  grid-template-columns: minmax(0, 1fr) 520px !important;
+  padding-right: 552px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-status,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-status {
+  position: fixed !important;
+  right: 14px !important;
+  bottom: 16px !important;
+  z-index: 10005 !important;
+  width: 170px !important;
+  height: 86px !important;
+  min-height: 0 !important;
+  padding: 10px 12px !important;
+  border: 1px solid rgba(47, 224, 152, 0.5) !important;
+  border-radius: 10px !important;
+  background: rgba(12, 42, 38, 0.92) !important;
+}
+
+body.runtime-environment-mode .runtime-control-dock,
+body.desktop-app.runtime-environment-mode .runtime-control-dock {
+  display: contents !important;
+}
+
+body.runtime-environment-mode .runtime-action-stack,
+body.desktop-app.runtime-environment-mode .runtime-action-stack {
+  position: fixed !important;
+  top: 22px !important;
+  right: 14px !important;
+  z-index: 10006 !important;
+  display: grid !important;
+  grid-template-columns: repeat(3, 150px) !important;
+  gap: 8px !important;
+  width: auto !important;
+  height: 36px !important;
+}
+
+body.desktop-app.runtime-environment-mode .runtime-action-stack {
+  top: calc(var(--desktop-chrome-height) + 22px) !important;
+}
+
+body.runtime-environment-mode .runtime-action-stack button,
+body.desktop-app.runtime-environment-mode .runtime-action-stack button {
+  height: 36px !important;
+  min-height: 36px !important;
+  font-size: 12px !important;
+}
+
+body.runtime-environment-mode .runtime-mini-nav,
+body.desktop-app.runtime-environment-mode .runtime-mini-nav {
+  position: fixed !important;
+  top: 66px !important;
+  right: 14px !important;
+  z-index: 10006 !important;
+  display: grid !important;
+  grid-template-columns: repeat(4, 110px) !important;
+  gap: 8px !important;
+  width: auto !important;
+  height: 34px !important;
+}
+
+body.desktop-app.runtime-environment-mode .runtime-mini-nav {
+  top: calc(var(--desktop-chrome-height) + 66px) !important;
+}
+
+body.runtime-environment-mode .runtime-mini-nav button,
+body.desktop-app.runtime-environment-mode .runtime-mini-nav button {
+  height: 34px !important;
+  min-height: 34px !important;
+  font-size: 11px !important;
+}
+
+body.runtime-environment-mode .runtime-project-summary,
+body.desktop-app.runtime-environment-mode .runtime-project-summary {
+  position: fixed !important;
+  left: 14px !important;
+  right: 198px !important;
+  bottom: 16px !important;
+  z-index: 10004 !important;
+  width: auto !important;
+  height: 86px !important;
+  min-height: 0 !important;
+  padding: 10px 12px !important;
+}
+
+body.runtime-environment-mode .runtime-project-summary p,
+body.desktop-app.runtime-environment-mode .runtime-project-summary p {
+  -webkit-line-clamp: 2 !important;
+}
+
+body.runtime-environment-mode .runtime-live-surface,
+body.desktop-app.runtime-environment-mode .runtime-live-surface {
+  height: calc(100% - 104px) !important;
+}
+
+/* Runtime top cleanup: remove the old app topbar from this page. */
+
+body.runtime-environment-mode .topbar,
+body.desktop-app.runtime-environment-mode .topbar {
+  display: none !important;
+}
+
+body.runtime-environment-mode .main,
+body.desktop-app.runtime-environment-mode .main {
+  grid-template-rows: minmax(0, 1fr) !important;
+  padding: 0 !important;
+}
+
+body.runtime-environment-mode .runtime-environment-view.active {
+  top: 0 !important;
+  padding: 16px 18px 18px !important;
+}
+
+body.desktop-app.runtime-environment-mode .runtime-environment-view.active {
+  top: var(--desktop-chrome-height) !important;
+  padding: 16px 18px 18px !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit,
+body.desktop-app.runtime-environment-mode .runtime-cockpit {
+  grid-template-rows: 76px minmax(0, 1fr) auto !important;
+}
+
+body.runtime-environment-mode .runtime-cockpit-head,
+body.desktop-app.runtime-environment-mode .runtime-cockpit-head {
+  height: 76px !important;
+  min-height: 76px !important;
+}

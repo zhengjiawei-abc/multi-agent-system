@@ -1,0 +1,54 @@
+.readBadge { color:#78daca; font-size:12px; }
+#openSourceWorldView.active,#projectRoomView.active,#developerAdminView.active,#profileView.active {
+  background:#0b1320!important; color:#e3eaf6; overflow:auto!important; padding:14px!important;
+}
+:is(#openSourceWorldView,#projectRoomView,#developerAdminView,#profileView) :is(input,select,textarea) {
+  color:#e4ebf8; border:1px solid #2e4159; background:#0b1525; border-radius:7px; padding:10px; font:inherit; font-size:14px; min-width:0;
+}
+:is(#openSourceWorldView,#projectRoomView,#developerAdminView,#profileView) button {
+  background:#19293f; color:#d1e2f6; border:1px solid #2c4159; border-radius:7px; padding:8px 13px; font-size:13px; cursor:pointer;
+}
+:is(#openSourceWorldView,#projectRoomView,#developerAdminView,#profileView) button:is(.active,:hover,[type=submit]) { color:#7debd4; border-color:#245d60; background:#13383f; }
+.hub-shell { display:grid; grid-template-columns:176px minmax(0,1fr) minmax(205px,21%); gap:14px; height:100%; min-height:500px; }
+.hub-shell > * { padding:18px; border:1px solid #243349; border-radius:12px; background:#101c2c; min-width:0; overflow:auto; }
+.hub-nav { display:flex; flex-direction:column; gap:6px; }
+.hub-nav strong { margin:8px 8px 21px; }
+.hub-nav button { text-align:left; }
+#openSourceWorldView .hub-main .osw-page-panel { display:none!important; }
+#openSourceWorldView .hub-main .osw-page-panel.active { display:block!important; height:auto!important; max-height:none!important; padding:4px!important; background:none!important; border:none!important; overflow:visible!important; }
+.hub-main h2,.hub-main h3 { margin:8px 0 16px; font-size:18px; }
+#hubRequest { background:linear-gradient(125deg,#102f37,#111f34); padding:18px; border-radius:12px; margin-bottom:24px; }
+#hubRequest textarea { width:100%; min-height:88px; resize:vertical; }
+#hubRequest div { display:flex; justify-content:space-between; margin-top:10px; }
+#openSourceWorldView .hub-people .osw-online-dock { width:100%!important; padding:0!important; height:auto!important; border:0; }
+#openSourceWorldView #oswChatPanel #publicWorldChatList { height:55vh; overflow:auto; }
+#openSourceWorldView .osw-room-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)); gap:12px; }
+#openSourceWorldView .osw-room-form { display:grid; grid-template-columns:1fr; gap:10px; }
+#openSourceWorldView .project-room-item { display:flex; flex-wrap:wrap; gap:6px; }
+#mainView .suite-row { display:flex; gap:12px; align-items:center; justify-content:space-between; text-align:left; margin:7px 0; padding:13px 14px; width:100%; background:#121f32; border:1px solid #263b51; border-radius:8px; font-size:14px; overflow-wrap:anywhere; }
+#mainView .suite-row span { color:#a8bbd2; font-size:12px; }
+#mainView button.suite-row:hover { border-color:#4ba49b; background:#163239; }
+#projectRoomView .room-page-grid { display:grid!important; grid-template-columns:repeat(3,minmax(0,1fr))!important; grid-template-rows:minmax(460px,1fr) auto!important; gap:12px!important; overflow:auto!important; }
+#projectRoomView .room-page-grid > * { grid-area:auto!important; display:flex!important; flex-direction:column; gap:12px; min-height:0!important; min-width:0!important; border-radius:12px; border:1px solid #26394f; background:#101b2b; padding:16px; overflow:auto!important; }
+#projectRoomView .room-page-grid .room-side-panel { grid-column:1/-1!important; flex-direction:row; gap:30px; }
+#projectRoomView :is(.room-collab-grid,.workspace-command-panel,.workspace-task-form,.room-message-form) { display:flex!important; flex-direction:column; gap:10px; width:100%!important; height:auto!important; min-width:0; }
+#projectRoomView #roomMessageList,#projectRoomView #roomDocContent { flex:1; min-height:125px; overflow:auto; }
+#projectRoomView #workspaceTaskInput { min-height:140px; width:100%; }
+#projectRoomView output { color:#ffcb87; font-size:13px; }
+#developerAdminView #adminOverviewPanel.active { display:block!important; overflow:auto!important; }
+#developerAdminView #adminOverviewCharts { display:grid!important; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0; }
+#developerAdminView .admin-subnav,#profileView .profile-tabs { gap:8px; }
+#profileView #profileAgentRuntimeList { display:block!important; }
+#profileView .profile-main-panel { overflow:auto!important; }
+@media (max-width:1050px) {
+  .hub-shell { grid-template-columns:150px minmax(0,1fr); }
+  .hub-people { grid-column:1/-1; }
+  #projectRoomView .room-page-grid { grid-template-columns:minmax(0,1fr)!important; }
+}
+
+#mainView #profileAvatar { width:72px!important; height:72px!important; border-radius:20px!important; }
+#developerAdminView .developer-admin-shell { width:100%!important; max-width:100%!important; height:100%!important; min-height:0!important; grid-template-columns:185px minmax(0,1fr)!important; }
+#developerAdminView .admin-grid { min-width:0!important; min-height:0!important; }
+#openSourceWorldView .osw-online-person { grid-template-columns:34px minmax(0,1fr)!important; overflow-wrap:anywhere; }
+#openSourceWorldView .osw-online-person b { display:none!important; }
+#projectRoomView #roomMessageInput { min-height:68px; }

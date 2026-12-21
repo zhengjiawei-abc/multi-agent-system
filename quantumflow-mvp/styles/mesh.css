@@ -1,0 +1,416 @@
+/* Agent Mesh visual system: operations topology instead of an office scene. */
+
+.room-wrap {
+  padding: 0 16px 12px !important;
+}
+
+.room-toolbar {
+  height: 34px !important;
+  border-color: rgba(44, 76, 110, .8) !important;
+  background: #0a111d !important;
+  color: #7f96b5 !important;
+  font-size: 11px !important;
+  letter-spacing: .02em;
+}
+
+.room,
+body.desktop-app .room {
+  background: #070b13 !important;
+  border-color: rgba(44, 76, 110, .85) !important;
+  border-radius: 0 0 8px 8px !important;
+  overflow: hidden !important;
+}
+
+.room-scene,
+body.desktop-app .room-scene {
+  background:
+    radial-gradient(circle at 50% 48%, rgba(24, 117, 143, .16), transparent 34%),
+    linear-gradient(145deg, #07101c 0%, #080d17 48%, #0a111d 100%) !important;
+  border-radius: 0 0 8px 8px !important;
+}
+
+body.desktop-app .room-scene::after {
+  display: none !important;
+}
+
+.mesh-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(55, 96, 132, .12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(55, 96, 132, .12) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(circle at center, #000 18%, transparent 78%);
+  pointer-events: none;
+}
+
+.mesh-grid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 16% 24%, rgba(124, 92, 255, .12), transparent 20%),
+    radial-gradient(circle at 84% 24%, rgba(34, 199, 216, .12), transparent 20%),
+    radial-gradient(circle at 16% 76%, rgba(255, 81, 95, .1), transparent 20%),
+    radial-gradient(circle at 84% 76%, rgba(47, 224, 152, .1), transparent 20%);
+}
+
+.mesh-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border: 1px solid rgba(47, 160, 190, .2);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.mesh-orbit-a {
+  width: 510px;
+  height: 330px;
+}
+
+.mesh-orbit-b {
+  width: 860px;
+  height: 540px;
+  border-style: dashed;
+  opacity: .62;
+}
+
+.mesh-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.mesh-links path {
+  fill: none;
+  stroke: rgba(33, 214, 231, .38);
+  stroke-width: 1.5;
+  stroke-dasharray: 7 9;
+  animation: meshFlow 1.4s linear infinite;
+}
+
+.mesh-links path[data-peer] {
+  display: none;
+  stroke-width: 2;
+  stroke-dasharray: 24 8;
+  animation-duration: .85s;
+}
+
+.mesh-links path[data-peer].live { display: block; }
+
+.peer-exchange:not([hidden]) {
+  position: absolute;
+  z-index: 13;
+  left: 513px;
+  top: 447px;
+  width: 654px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.peer-note {
+  min-width: 0;
+  border: 1px solid #253e55;
+  border-top: 2px solid var(--peer-color);
+  border-radius: 8px;
+  background: #0c1728f5;
+  padding: 11px 14px;
+  color: #e7f3ff;
+  font-size: 13px;
+}
+
+.peer-note b { float: right; color: #5ce8c3; font-size: 11px; }
+
+.peer-note.revise b { color: #ffbe69; }
+
+.peer-note.unavailable b { color: #a1afbd; }
+
+.peer-note.checking b { color: #6aceff; }
+
+.peer-note p {
+  margin: 7px 0 0;
+  color: #b5cbe1;
+  line-height: 1.55;
+  font-size: 12px;
+  max-height: 74px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mesh-links path[data-peer] { animation: none; }
+}
+
+.mesh-links .mesh-link-faint {
+  stroke: rgba(92, 122, 158, .18);
+  stroke-width: 1;
+  animation: none;
+}
+
+@keyframes meshFlow {
+  to { stroke-dashoffset: -32; }
+}
+
+.mesh-core {
+  position: absolute;
+  left: 735px;
+  top: 262px;
+  z-index: 5;
+  width: 210px;
+  min-height: 136px;
+  display: grid;
+  gap: 5px;
+  border: 1px solid rgba(33, 214, 231, .6);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(22, 56, 72, .72), rgba(8, 16, 28, .96)),
+    #08111d;
+  box-shadow:
+    0 0 0 5px rgba(33, 214, 231, .04),
+    0 0 38px rgba(33, 214, 231, .16),
+    inset 0 1px rgba(255, 255, 255, .05);
+  padding: 13px 14px;
+}
+
+.mesh-core::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+  border: 1px solid rgba(33, 214, 231, .1);
+  border-radius: 14px;
+  animation: corePulse 2.4s ease-in-out infinite;
+}
+
+@keyframes corePulse {
+  50% { opacity: .34; transform: scale(1.035); }
+}
+
+.mesh-core > span {
+  color: #2fe098;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .18em;
+}
+
+.mesh-core > strong {
+  color: #e6faff;
+  font-size: 15px;
+  letter-spacing: .04em;
+}
+
+.mesh-core > p {
+  margin: 0;
+  color: #7e9ab8;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.mesh-core > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.mesh-core > div b {
+  border: 1px solid rgba(74, 124, 152, .35);
+  border-radius: 4px;
+  background: rgba(8, 20, 32, .8);
+  color: #93b6cf;
+  padding: 2px 5px;
+  font-size: 8px;
+  letter-spacing: .04em;
+}
+
+.mesh-core .mesh-progress {
+  display: block;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(67, 99, 127, .3);
+}
+
+.mesh-core .mesh-progress i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #21d6e7, #2fe098);
+  transition: width .4s ease;
+}
+
+.mesh-core > small {
+  justify-self: end;
+  color: #6ee6c3;
+  font-size: 9px;
+}
+
+.agent-mesh-scene .agent-layer,
+.room-scene .agent-layer {
+  z-index: 12;
+}
+
+.room-scene .agent.agent-node,
+body.desktop-app .room-scene .agent.agent-node {
+  left: 0 !important;
+  top: 0 !important;
+  margin: 0 !important;
+  width: 268px !important;
+  height: 132px !important;
+  display: grid !important;
+  gap: 7px;
+  align-content: start;
+  border: 1px solid rgba(61, 89, 119, .78);
+  border-left: 3px solid var(--agent-color);
+  border-radius: 7px;
+  background:
+    linear-gradient(145deg, rgba(18, 29, 48, .97), rgba(8, 14, 25, .97)),
+    #0b1321;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, .28);
+  padding: 10px 11px;
+  animation: none !important;
+  filter: none !important;
+  transform: translate(calc(var(--x) - 39px), calc(var(--y) - 10px)) !important;
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1), border-color .2s ease, box-shadow .2s ease !important;
+}
+
+.room-scene .agent.agent-node:hover,
+.room-scene .agent.agent-node.selected {
+  border-color: color-mix(in srgb, var(--agent-color) 72%, #ffffff 10%);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--agent-color) 16%, transparent), 0 18px 38px rgba(0, 0, 0, .36);
+}
+
+.room-scene .agent.agent-node.blocked {
+  border-color: #ff515f;
+}
+
+.agent-node-top {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.agent-node-icon {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--agent-color) 58%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--agent-color) 13%, #09111e);
+  color: var(--agent-color);
+  font-size: 9px;
+  font-weight: 900;
+}
+
+.agent-node-top > div {
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+}
+
+.agent-node-top strong {
+  overflow: hidden;
+  color: #e8f2ff;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-node-top em {
+  overflow: hidden;
+  color: #7089a6;
+  font-size: 9px;
+  font-style: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-node-status {
+  align-self: start;
+  border: 1px solid rgba(83, 117, 149, .45);
+  border-radius: 999px;
+  background: rgba(10, 20, 34, .9);
+  color: #9bb1ca;
+  padding: 2px 6px;
+  font-size: 8px;
+  white-space: nowrap;
+}
+
+.agent-node.working .agent-node-status,
+.agent-node.done .agent-node-status {
+  border-color: rgba(47, 224, 152, .38);
+  color: #6ee6c3;
+}
+
+.agent-node.blocked .agent-node-status {
+  border-color: rgba(255, 81, 95, .5);
+  color: #ff8c96;
+}
+
+.agent-node-task {
+  min-width: 0;
+  margin: 0 !important;
+  overflow: hidden;
+  color: #9eb1c8;
+  font-size: 10px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agent-node-tools {
+  display: flex;
+  gap: 4px;
+}
+
+.agent-node-tools span {
+  border: 1px solid rgba(69, 101, 132, .42);
+  border-radius: 3px;
+  background: rgba(7, 15, 27, .7);
+  color: #6f8ba8;
+  padding: 1px 4px;
+  font-size: 7px;
+  font-weight: 800;
+  letter-spacing: .05em;
+}
+
+.agent-node-signal {
+  position: absolute;
+  right: 9px;
+  bottom: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--agent-color);
+  box-shadow: 0 0 10px var(--agent-color);
+}
+
+.agent-node.working .agent-node-signal {
+  animation: nodeSignal 1.1s ease-in-out infinite;
+}
+
+@keyframes nodeSignal {
+  50% { opacity: .25; transform: scale(.65); }
+}
+
+body.desktop-app .room-toolbar span::after {
+  content: " · SWARM ONLINE";
+  color: #2fe098;
+}
+
+@media (max-width: 900px) {
+  .mesh-core {
+    left: 44%;
+  }
+
+  .room-scene .agent.agent-node {
+    width: 168px !important;
+  }
+}

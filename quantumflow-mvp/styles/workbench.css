@@ -1,0 +1,88 @@
+/* Team workspace. Keep the execution surface and event inspector in the same grid cell. */
+:root {
+  --flow-base: #080f1c; --flow-panel: #101c2d; --flow-line: #25374c;
+  --flow-accent: #58dfc1; --flow-ink: #e9f1fb; --flow-muted: #94a8c2;
+}
+body { font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+:focus-visible { outline: 2px solid var(--flow-accent); outline-offset: 3px; }
+#warRoomView .flow-overview {
+  display: grid; grid-template-columns: minmax(150px, 1fr) minmax(300px, 2fr) auto;
+  align-items: center; gap: 22px; padding: 0 18px; margin: 0 16px 10px;
+  border: 1px solid var(--flow-line); border-radius: 12px; background: var(--flow-panel);
+}
+.flow-focus { min-width: 0; display: grid; gap: 4px; }
+.flow-focus small { color: var(--flow-muted); font-size: 11px; }
+.flow-focus strong { color: var(--flow-ink); font-size: 14px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+#flowSteps { display: flex; list-style: none; padding: 0; gap: 4px; margin: 0; }
+#flowSteps li { flex: 1; text-align: center; font-size: 12px; color: #91a5be; }
+#flowSteps li::before { display: block; content: ""; height: 4px; margin-bottom: 6px; border-radius: 3px; background: #2b3c56; }
+#flowSteps [data-state="running"] { color: #8de6ff; }
+#flowSteps [data-state="running"]::before { background: #5ecaff; box-shadow: 0 0 9px #39a7ff6b; }
+#flowSteps [data-state="done"]::before { background: var(--flow-accent); }
+#flowSteps [data-state="blocked"]::before { background: #fc858b; }
+#flowSteps [data-state="skipped"]::before { background: repeating-linear-gradient(120deg,#f2bb69 0 3px,transparent 3px 6px); }
+#warRoomView .flow-overview .metrics { display: flex !important; margin: 0 !important; padding: 0 !important; gap: 16px; height: auto !important; }
+#warRoomView .flow-overview .metric { display: grid; text-align: center; gap: 2px; min-width: 30px; padding: 0; background: none; box-shadow: none; border: none; }
+#warRoomView .metric strong { font-size: 16px; color: var(--flow-ink); }
+#warRoomView .metric span { font-size: 11px; color: var(--flow-muted); }
+#warRoomView .quick-launch { border-color: #254a56; background: linear-gradient(115deg,#113235,#101d30 45%); border-radius: 12px; }
+#warRoomView .quick-task-submit { background: var(--flow-accent); color: #072622; font-weight: 700; }
+#warRoomView .room-toolbar { display: flex; gap: 12px; align-items: center; justify-content: space-between; min-height: 44px; }
+.flow-switch { display: flex; gap: 3px; padding: 3px; background: var(--flow-base); border-radius: 9px; }
+.flow-switch button, #flowFilter {
+  font: inherit; font-size: 12px; padding: 5px 13px; background: transparent;
+  border: 1px solid transparent; color: var(--flow-muted); border-radius: 6px; cursor: pointer;
+}
+.flow-switch button:hover, #flowFilter:hover { color: white; }
+.flow-switch button[aria-pressed=true], #flowFilter[aria-pressed=true] { color: var(--flow-accent); background: #173d40; border-color: #24605d; }
+#warRoomView .room-wrap { border-radius: 12px; position: relative; }
+#warRoomView.show-trace #room, #warRoomView.show-trace #resetBtn, #flowHistory[hidden] { display: none !important; }
+#flowHistory { position: absolute; inset: 48px 0 0; overflow: auto; background: var(--flow-base); color: var(--flow-ink); padding: 0 24px 24px; }
+#flowHistory header { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; position: sticky; top: 0; background: var(--flow-base); }
+#flowEvents { list-style: none; margin: 0; padding: 0; }
+#flowEvents li { display: grid; grid-template-columns: 80px 106px 1fr; gap: 8px; padding: 14px 8px; font-size: 13px; line-height: 1.6; border-top: 1px solid var(--flow-line); overflow-wrap: anywhere; }
+#flowEvents li:only-child:not(:has(time)) { display: block; color: var(--flow-muted); }
+#flowEvents b { color: var(--flow-accent); }
+#flowEvents time { font-variant-numeric: tabular-nums; color: var(--flow-muted); }
+#flowEvents .attention b { color: #ffc479; }
+#warRoomView .agent-node-task { font-size: 12px; }
+#warRoomView .agent-node-status { font-size: 10px; }
+#warRoomView .agent-node-tools span { font-size: 9px; }
+#warRoomView .mesh-core > p { font-size: 12px; }
+#authShell .auth-orbit { border-radius: 20px; }
+#authShell .auth-card { border-radius: 14px; }
+#authShell .auth-form button[type=submit] { background: var(--flow-accent); color: #06251f; }
+@media (max-width: 1100px) {
+  #warRoomView .flow-overview { grid-template-columns: minmax(120px,1fr) minmax(230px,2fr); gap: 12px; }
+  #warRoomView .flow-overview .metrics { display: none !important; }
+}
+@media (max-width: 660px) {
+  #warRoomView .flow-overview { grid-template-columns: 1fr; gap: 4px; }
+  .flow-focus small { display: none; }
+  #flowEvents li { grid-template-columns: 70px 1fr; }
+  #flowEvents span { grid-column: 1 / -1; }
+}
+
+body #agentStrip .agent-chip { min-width: 0 !important; flex: 1; }
+body #agentStrip .chip-text { overflow: hidden; }
+body #agentStrip .chip-text strong { display: block; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+#authShell .auth-card.active { height: auto; padding-bottom: 20px; }
+#authShell .auth-orbit { height:auto; max-height:95vh; overflow-y:auto; }
+#authShell .auth-grid { min-height: min(65vh, 610px); }
+#warRoomView .room-toolbar > div { display: flex; align-items: center; }
+#warRoomView .agent-node-top strong { font-size: 17px; }
+#warRoomView .agent-node-icon, #warRoomView .agent-node-top em { font-size: 13px; }
+#warRoomView .agent-node-task { font-size: 15px; }
+#warRoomView .agent-node-status, #warRoomView .agent-node-tools span { font-size: 12px; }
+#warRoomView .agent-node-tools { align-items: center; min-height: 30px; }
+#warRoomView [data-artifact], #artifactDialog button {
+  color: #a1efe3; background: #102f35; border: 1px solid #215655; border-radius: 6px;
+  font-size: 14px; cursor: pointer; padding: 5px 12px;
+}
+#warRoomView [data-artifact]:hover, #artifactDialog button:hover { background: #174249; }
+#artifactDialog { width: min(860px,92vw); padding: 0; background: #0b1423; color: var(--flow-ink); border: 1px solid #395066; border-radius: 12px; }
+#artifactDialog::backdrop { background: #030815bb; backdrop-filter: blur(4px); }
+#artifactDialog header { display: flex; justify-content: space-between; align-items: center; padding: 20px; border-bottom: 1px solid var(--flow-line); }
+#artifactDialog h2 { font-size: 16px; margin: 6px 0 0; }
+#artifactDialog small { color: var(--flow-accent); }
+#artifactDialog pre { max-height: 62vh; overflow: auto; padding: 20px; margin: 0; font: 14px/1.65 Consolas, monospace; }

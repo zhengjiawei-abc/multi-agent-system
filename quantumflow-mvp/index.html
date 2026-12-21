@@ -1,10 +1,10 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>QuantumFlow Desktop</title>
-    <link rel="stylesheet" href="/styles.css?v=20260605-runtime-readable-preview" />
+    <link rel="stylesheet" href="/styles.css?v=20261221-modules" />
   </head>
   <body class="auth-mode">
     <header class="desktop-chrome" id="desktopChrome" aria-label="QuantumFlow desktop titlebar">
@@ -23,31 +23,40 @@
       </div>
     </header>
     <section class="auth-shell active" id="authShell" aria-hidden="false">
+      <canvas id="starField" aria-hidden="true"></canvas>
       <div class="auth-orbit">
-        <div class="auth-brand">
-          <div class="brand-mark">QF</div>
-          <div>
-            <span>QuantumFlow Beta</span>
-            <h1>协作开发登录台</h1>
-            <p>测试版先支持局域网朋友注册、登录和联机协作。验证码会在页面上显示为 dev_code，后续可以替换成真实邮箱或短信发送。</p>
-          </div>
-        </div>
         <div class="auth-grid">
           <article class="auth-card active" id="loginPanel">
-            <div class="auth-card-head"><span>Login</span><h2>登录</h2></div>
+            <svg class="flow-symbol" viewBox="0 0 80 80" aria-hidden="true">
+              <defs><linearGradient id="sky" x2="1" y2="1"><stop stop-color="#21bbda"/><stop offset=".48" stop-color="#4262ff"/><stop offset="1" stop-color="#ad52ea"/></linearGradient></defs>
+              <g fill="none" stroke="url(#sky)" stroke-linecap="round" stroke-width="8">
+                <path d="M61 48A24 24 0 1 0 47 61M42 42l23 23"/><path d="M26 39a13 13 0 0 1 15-13"/>
+              </g>
+            </svg>
+            <h1>欢迎使用 QuantumFlow</h1>
+            <div class="entry-actions">
+            <button id="googleStart" type="button"><b aria-hidden="true">G</b>使用 Google 账号继续</button>
+            <form id="googleConfirm" hidden>
+              <input id="googlePin" placeholder="浏览器中的一次性确认码" required autocomplete="off" aria-label="Google 登录确认码">
+              <button>确认</button>
+            </form>
+            <button id="keyStart" type="button">使用 API Key 继续</button>
+            </div>
+            <button type="button" id="localStart" aria-controls="localLogin">使用本地账号登录或注册</button>
+            <div id="localLogin" hidden>
             <form class="auth-form" id="loginForm">
               <label><span>账号 / 邮箱 / 手机 / 显示名</span><input id="loginAccount" type="text" autocomplete="username" /></label>
               <label><span>密码</span><input id="loginPassword" type="password" autocomplete="current-password" /></label>
               <div class="auth-remember-row">
                 <label><input id="rememberAccount" type="checkbox" checked /> <span>记住账号</span></label>
-                <label><input id="rememberPassword" type="checkbox" /> <span>记住密码</span></label>
-                <span>当天免登录</span>
               </div>
-              <button id="loginSubmitBtn" type="submit">进入 QuantumFlow Agent Mesh</button>
+              <button id="loginSubmitBtn" type="submit">进入工作台</button>
             </form>
             <div class="auth-links">
               <button type="button" data-auth-view="register">注册新账号</button>
+              <button type="button" id="localRoutes" data-routes>配置模型链路</button>
               <button type="button" data-auth-view="forgot">忘记密码</button>
+            </div>
             </div>
           </article>
 
@@ -81,10 +90,29 @@
             <div class="auth-links"><button type="button" data-auth-view="login">返回登录</button></div>
           </article>
         </div>
-        <div class="auth-status" id="authStatus">测试版身份系统待登录。</div>
+        <div role="status" class="auth-status" id="authStatus"></div>
       </div>
     </section>
 
+    <dialog id="routeDialog" aria-labelledby="routeTitle">
+      <header><h2 id="routeTitle">模型链路</h2><button type="button" id="routeClose" aria-label="关闭">×</button></header>
+      <p>仅影响新提交的开发任务。需求和代码将发送至所选服务，请确认地址可信。Google 登录不包含模型额度。</p>
+      <p id="keyNotice" hidden>将发送一次简短模型请求验证 Key，可能计费。临时访问限本机 8 小时，不关联已有账号。</p>
+      <div class="route-row"><select id="routeList" aria-label="当前链路"></select><button id="routeRemove">移除</button></div>
+      <form id="routeForm" autocomplete="off">
+        <label>新增链路<select id="providerType">
+          <option value="https://api.openai.com/v1">OpenAI 官方</option>
+          <option value="https://generativelanguage.googleapis.com/v1beta/openai">Google Gemini 官方</option>
+          <option value="">自定义 · OpenAI 兼容</option>
+        </select></label>
+        <label>Base URL<input id="routeUrl" type="url" required placeholder="https://…/v1"></label>
+        <label>模型 ID<input id="routeModel" required placeholder="填写服务商提供的模型名"></label>
+        <label>API Key<input id="routeKey" required type="password" autocomplete="off"></label>
+        <small>仅在当前窗口内存中保存，刷新或退出后清除。</small>
+        <output id="routeError" role="status"></output>
+        <button id="routeSubmit" type="submit">添加并使用</button>
+      </form>
+    </dialog>
     <div class="app-shell">
       <aside class="sidebar">
         <div class="brand">
@@ -98,13 +126,13 @@
         <section class="side-section">
           <div class="section-title">
             <span>运行中</span>
-            <span class="count-pill" id="runningCount">5</span>
+            <span class="count-pill" id="runningCount">0</span>
           </div>
           <button class="team-card active">
             <span class="live-dot"></span>
             <span>
               <strong>QuantumFlow 多智能体开发队</strong>
-              <small>桌面端 MVP / 可视化调度</small>
+              <small>需求拆分 · 统一评审 · 验证交付</small>
             </span>
           </button>
         </section>
@@ -112,7 +140,7 @@
         <section class="side-section">
           <div class="section-title">
             <span>任务队列</span>
-            <span class="count-pill" id="taskCount">6</span>
+            <span class="count-pill" id="taskCount">0</span>
             <button class="queue-clear-btn" id="clearTasksBtn" type="button" title="清空当前任务队列">清空</button>
           </div>
           <section class="requirement-reader" id="requirementReader">
@@ -130,14 +158,14 @@
       <main class="main" id="mainView">
         <header class="topbar">
           <div>
-            <div class="project-kicker">QuantumFlow / Multi-Agent Runtime</div>
-            <h1 id="pageTitle">QuantumFlow Agent Mesh</h1>
+            <div class="project-kicker">QUANTUMFLOW  /  WORKSPACE</div>
+            <h1 id="pageTitle">协作工作台</h1>
           </div>
           <div class="top-actions">
-            <button class="tab-button active" data-view="warRoom">Agent Mesh</button>
-            <button class="tab-button" data-view="runtimeEnvironment">运行环境</button>
-            <button class="tab-button" data-view="community">源文明</button>
-            <button class="tab-button" data-view="openSourceWorld">开源世界</button>
+            <button class="tab-button active" data-view="warRoom">协作看板</button>
+            <button class="tab-button" data-view="runtimeEnvironment">运行与交付</button>
+            <button class="tab-button" data-view="community">代码协作</button>
+            <button class="tab-button" data-view="openSourceWorld">协作空间</button>
             <button class="tab-button locked" data-view="developerAdmin">开发者管理中心</button>
             <button class="tab-button runtime-tools-tab" id="runtimeToolsBtn" type="button">执行台</button>
             <button class="user-chip" id="authUserBtn" type="button">登录 / 注册</button>
@@ -148,22 +176,26 @@
         <section class="agent-strip" id="agentStrip"></section>
 
         <section class="workspace view-panel active" id="warRoomView">
-          <div class="metrics">
+          <div class="flow-overview">
+            <div class="flow-focus"><small id="focusTask">当前任务</small><strong id="focusTitle">等待新需求</strong></div>
+            <ol id="flowSteps" aria-label="协作阶段"></ol>
+            <div class="metrics">
             <div class="metric"><span>成员</span><strong id="memberMetric">5</strong></div>
             <div class="metric"><span>任务</span><strong id="taskMetric">0/6</strong></div>
             <div class="metric"><span>阻塞</span><strong id="blockedMetric">0</strong></div>
+            </div>
           </div>
 
           <section class="quick-launch" aria-labelledby="quickLaunchTitle">
             <div class="quick-launch-copy">
-              <span>QUICK LAUNCH</span>
-              <strong id="quickLaunchTitle">一句话交给团队</strong>
-              <em>Master 自动拆分 · Agent 分组执行 · 运行验证后交付</em>
+              <span>NEW TASK</span>
+              <strong id="quickLaunchTitle">交给团队执行</strong>
+              <em>描述目标、约束和验收条件</em>
             </div>
             <form class="quick-task-form" id="quickTaskForm">
               <textarea id="quickTaskInput" rows="2" placeholder="描述你要完成的业务、页面、接口或修复目标"></textarea>
               <div class="quick-task-controls">
-                <div class="quick-task-presets" aria-label="任务模板">
+                <div class="quick-task-presets" aria-label="任务模板"><button class="policyPick" data-policy-open type="button">规范 · 通用工程</button>
                   <button type="button" data-quick-task-prompt="开发一个可运行的客户管理 Web 应用，包含列表、筛选、新增、状态更新和自动测试">Web 应用</button>
                   <button type="button" data-quick-task-prompt="开发一个可运行的 FastAPI 业务接口项目，包含数据模型、CRUD、健康检查和 pytest 测试">API 服务</button>
                   <button type="button" data-quick-task-prompt="开发一个图片视觉服务，支持上传图片、OpenCV 图像检查、OCR 文字识别和 YOLO 目标检测">视觉服务</button>
@@ -176,11 +208,24 @@
 
           <div class="room-wrap">
             <div class="room-toolbar">
-              <span>Agent Mesh 拓扑 · 实时任务路由 · Tool Runtime</span>
+              <div class="flow-switch" role="group" aria-label="协作视图">
+                <button type="button" data-board="work" aria-pressed="true">协作看板</button>
+                <button type="button" data-board="team" aria-pressed="false">团队拓扑</button>
+                <button type="button" data-board="history" aria-pressed="false">交接记录</button>
+              </div>
               <div>
+                <select id="runChoice" aria-label="选择协作任务"></select>
                 <button class="mini-button" id="resetBtn">重置视图</button>
               </div>
             </div>
+            <section id="workBoard" aria-label="任务协作">
+              <div id="workRoles"></div>
+              <aside><header>实时交接</header><ol id="workFeed"></ol></aside>
+            </section>
+            <section id="flowHistory" hidden aria-label="当前任务交接记录">
+              <header><strong>任务交接记录</strong><button type="button" id="flowFilter" aria-pressed="false">只看异常与返工</button></header>
+              <ol id="flowEvents"></ol>
+            </section>
             <div class="room" id="room">
               <div class="room-stage">
                 <div class="room-scene">
@@ -188,11 +233,13 @@
                   <div class="mesh-orbit mesh-orbit-a"></div>
                   <div class="mesh-orbit mesh-orbit-b"></div>
                   <svg class="mesh-links" viewBox="0 0 1680 660" aria-hidden="true">
-                    <path d="M840 330 L840 105" />
-                    <path d="M840 330 L375 225" />
-                    <path d="M840 330 L1305 225" />
-                    <path d="M840 330 L375 485" />
-                    <path d="M840 330 L1305 485" />
+                    <path data-role="master" d="M840 330 L840 105" />
+                    <path data-role="frontend" d="M840 330 L375 225" />
+                    <path data-role="backend" d="M840 330 L1305 225" />
+                    <path data-role="reviewer" d="M840 330 L375 485" />
+                    <path data-role="tester" d="M840 330 L1305 485" />
+                    <path data-peer="frontend" d="M450 206 H1228" />
+                    <path data-peer="backend" d="M1228 231 H450" />
                     <path d="M375 225 L840 105 L1305 225" class="mesh-link-faint" />
                     <path d="M375 485 L840 555 L1305 485" class="mesh-link-faint" />
                   </svg>
@@ -202,12 +249,13 @@
                     <p>Task Graph · Tool Router · Verification</p>
                     <div>
                       <b>5 AGENTS</b>
-                      <b>8 TOOLS</b>
+                      <b id="meshBusy">0 执行中</b>
                       <b id="queueBoard">0 pending</b>
                     </div>
                     <div class="mesh-progress"><i id="progressBar"></i></div>
                     <small id="progressText">0%</small>
                   </section>
+                  <section class="peer-exchange" aria-label="历史接口交接" aria-live="polite" hidden></section>
                   <div class="agent-layer" id="agentLayer"></div>
                   <section class="agent-quick-panel" id="agentQuickPanel" aria-hidden="true">
                     <div class="agent-quick-head">
@@ -218,7 +266,7 @@
                       <div class="agent-quick-code" id="agentQuickCode"></div>
                       <aside class="agent-quick-explain" id="agentQuickExplain"></aside>
                     </div>
-                    <div class="agent-quick-actions"><button id="agentQuickEditorBtn" type="button">进入完整编辑器</button></div>
+                    <div class="agent-quick-actions"><button id="agentQuickEditorBtn" type="button">查看团队代码</button></div>
                   </section>
                 </div>
               </div>
@@ -230,9 +278,11 @@
           <div class="runtime-cockpit">
             <header class="runtime-cockpit-head">
               <div>
-                <span>Project Website</span>
-                <h2>项目功能总览 / 运行预览</h2>
-                <p>这里直接看 QuantumFlow 有哪些功能，也能启动项目网页、测接口，并把失败日志回传给 Agent 纠错。</p>
+                <div id="deliveryBar">
+                  <button type="button" id="returnTeam">← 协作看板</button>
+                  <select aria-label="选择交付项目" id="deliveryChoice"></select>
+                  <button type="button" id="returnCode">代码与评审</button>
+                </div>
               </div>
               <div class="runtime-cockpit-status">
                 <b id="runtimeProjectStatus">等待项目交付</b>
@@ -244,8 +294,8 @@
             <section class="runtime-cockpit-body">
               <div class="runtime-floating-actions">
                 <div class="runtime-nav-actions">
-                  <button type="button" data-runtime-open-view="warRoom">Agent Mesh</button>
-                  <button type="button" data-runtime-open-view="community" data-runtime-world-panel="codePanel">源文明代码区</button>
+                  <button type="button" data-runtime-open-view="warRoom">团队协作</button>
+                  <button type="button" data-runtime-open-view="community" data-runtime-world-panel="codePanel">代码协作</button>
                   <button type="button" data-runtime-open-view="community" data-runtime-world-panel="issuesPanel">需求 / Issue</button>
                   <button type="button" data-runtime-open-view="developerAdmin" data-runtime-admin-panel="adminOverviewPanel">开发者管理</button>
                   <button type="button" data-runtime-open-view="community" data-runtime-world-panel="connectorsPanel">Connector</button>
@@ -314,17 +364,20 @@
               </aside>
             </section>
 
-            <footer class="runtime-cockpit-foot">
-              <article><span>Web UI</span><strong>Preview</strong><em>可视化页面测试</em></article>
-              <article><span>Connector</span><strong>4</strong><em>planned channels</em></article>
-              <article><span>知识库</span><strong>on</strong><em>project RAG ready</em></article>
+            <footer class="runtime-cockpit-foot" id="deliveryActions">
+              <button type="button" id="runtimeProjectTestBtn" disabled>重新验证</button>
+              <button type="button" id="runtimeProjectOpenBtn" disabled>打开项目网页</button>
+              <a id="deliveryDownload" hidden>下载交付包 ↓</a>
+              <output id="deliveryResult"></output>
             </footer>
           </div>
         </section>
 
         <section class="community-view view-panel" id="communityView">
           <div class="open-world qf-world">
-            <aside class="qf-rail">
+            <aside class="qf-rail" data-explorer="files">
+              <div class="desk-tabs" id="explorerTabs"><button data-explorer="files" aria-pressed="true">文件</button><button data-explorer="repos" aria-pressed="false">仓库与成员</button></div>
+              <section id="fileBrowser"><input id="fileQuery" type="search" placeholder="搜索文件路径" aria-label="搜索文件路径"><div class="file-tree" id="fileTree"></div><p id="fileEmpty" hidden>没有匹配的文件</p></section>
               <section class="qf-panel qf-collaborators-panel">
                 <div class="qf-panel-head"><h3>在线协作者</h3><span id="onlineMiniCount">18</span></div>
                 <div class="people-list" id="peopleList"></div>
@@ -379,7 +432,7 @@
               </section>
 
               <section class="open-world-commandbar">
-                <div><span>QuantumFlow Source Civilization</span><strong>当前工作台：代码区 + 评论区</strong></div>
+                <div><span>QuantumFlow Source Civilization</span><strong>协作空间</strong></div>
                 <div class="open-world-actions">
                   <button class="active" type="button" data-world-panel-target="codePanel">Code</button>
                   <button type="button" data-world-panel-target="repositoriesPanel">仓库</button>
@@ -387,7 +440,7 @@
                   <button type="button" data-world-panel-target="taskLogsPanel">历史任务</button>
                   <button type="button" data-world-panel-target="connectorsPanel">Connector</button>
                   <button type="button" data-world-panel-target="botPanel">飞书 Bot</button>
-                  <button type="button" data-world-panel-target="governancePanel">队长 / 合并</button>
+                  <button type="button" data-world-panel-target="governancePanel">审查与验证</button>
                   <button type="button" data-world-panel-target="recordsPanel">采纳记录</button>
                   <button type="button" data-world-panel-target="notificationsPanel">通知 / 飞书</button>
                 </div>
@@ -465,7 +518,6 @@
                       <strong>创建后写入当前仓库</strong>
                     </div>
                     <label class="repo-file-purpose"><span>用途说明</span><input id="repoFileCreatePurpose" type="text" placeholder="这个文件负责什么模块、接口或测试场景" /></label>
-                    <label class="repo-file-body"><span>代码 / 文档内容</span><textarea id="repoFileCreateBody" placeholder="可以留空，系统会按文件类型生成一个基础模板"></textarea></label>
                   </section>
                   <div class="repo-file-create-actions">
                     <label class="repo-file-open-toggle"><input id="repoFileCreateOpen" type="checkbox" checked />创建后打开代码区</label>
@@ -477,83 +529,53 @@
                 </form>
               </section>
 
-              <section class="qf-code code-browser open-world-content-panel active" id="codePanel">
+              <section class="qf-code code-browser open-world-content-panel active" id="codePanel" data-inspector="agents">
                 <div class="code-browser-head">
                   <div><span id="activeRepoOwner">QuantumFlow</span><h3 id="activeRepoName">quantumflow-runtime</h3></div>
-                  <div class="coding-mode-switch" role="tablist" aria-label="编码模式">
-                    <button class="active" type="button" data-coding-mode="auto">自动编码</button>
-                    <button type="button" data-coding-mode="manual">手动编码</button>
-                  </div>
+                  <span class="readBadge">Agent 工作区 · 只读</span>
                 </div>
                 <div class="code-layout">
-                  <div class="file-tree" id="fileTree"></div>
+
                   <div class="file-viewer">
                     <div class="file-viewer-head">
                       <span id="activeFileName">server.py</span>
-                      <div class="file-edit-actions">
-                        <span id="manualEditState">main · latest</span>
-                        <button id="manualCompleteBtn" type="button" hidden>补全代码</button>
-                        <button id="manualSaveBtn" type="button" hidden>保存</button>
-                        <button id="manualCancelBtn" type="button" hidden>取消</button>
-                      </div>
                     </div>
                     <pre id="repoCodeView"></pre>
-                    <textarea id="manualCodeEditor" class="manual-code-editor" aria-hidden="true"></textarea>
                   </div>
                 </div>
+                <div class="desk-tabs" id="inspectorTabs"><button data-inspector="agents" aria-pressed="true"><span>团队进展</span></button><button data-inspector="review" aria-pressed="false">审查者</button></div>
                 <section class="auto-code-panel active" id="autoCodePanel">
-                  <div class="auto-code-brand"><strong>Agent 编排控制台</strong><button type="button" data-coding-mode="manual" title="切到手动编码">×</button></div>
-                  <div class="auto-code-hero">
-                    <div class="auto-code-icon">FLOW</div>
-                    <h3>把需求交给多智能体流水线</h3>
-                    <p>需求会先进入 Master 拆分，再由前端、后端、测试、Reviewer 分别写入自己的项目文件。</p>
-                  </div>
-                  <div class="auto-code-points">
-                    <span>不限语言，按职责写入对应项目文件</span>
-                    <span>Tester 同时测功能和跨语言兼容</span>
-                    <span>不兼容则退回原 Agent 免费重构</span>
-                  </div>
+                  <form id="teamRequest">
+                    <strong>发起协作</strong><button class="policyPick" data-policy-open type="button">规范 · 通用工程</button>
+                    <textarea required rows="3" placeholder="描述新的项目需求和验收条件" aria-label="团队需求"></textarea>
+                    <small>独立生成项目，不覆盖当前仓库。</small>
+                    <button type="submit">创建并执行</button>
+                    <output></output>
+                  </form>
+                  <button id="goBoard" type="button">打开协作看板 ↗</button>
+                  <strong id="deskTitle"></strong>
+                  <div id="deskRoles"></div>
+                  <details><summary>按职责定位仓库文件</summary>
                   <div class="auto-agent-grid" aria-label="选择 Agent">
                     <button class="frontend-agent active" type="button" data-auto-agent="frontend"><i>UI</i><strong>前端 Agent</strong><span>界面 / 交互</span></button>
                     <button class="backend-agent" type="button" data-auto-agent="backend"><i>API</i><strong>后端 Agent</strong><span>接口 / 数据</span></button>
                     <button class="tester-agent" type="button" data-auto-agent="tester"><i>QA</i><strong>测试 Agent</strong><span>验收 / 校验</span></button>
-                    <button class="reviewer-agent" type="button" data-auto-agent="reviewer"><i>RV</i><strong>Reviewer</strong><span>Review / 补丁</span></button>
+                    <button class="reviewer-agent" type="button" data-auto-agent="reviewer"><i>RV</i><strong>Reviewer</strong><span>规范 / 评审</span></button>
                   </div>
-                  <div class="agent-arbitration-note" id="agentArbitrationNote">选择哪个 Agent，就直接写入它负责的代码文件；产物必须能运行和验收。</div>
-                  <div class="auto-agent-monitor" id="autoAgentMonitor" aria-live="polite"></div>
+                  </details>
                 </section>
-                <section class="llm-plugin-panel" id="llmPluginPanel" aria-hidden="true">
-                  <div class="llm-plugin-head">
-                    <div><span>LLM Plugin</span><strong>接入大模型插件</strong></div>
-                    <button id="llmPluginSaveBtn" type="button">保存配置</button>
-                  </div>
-                  <div class="llm-plugin-grid">
-                    <label><span>插件</span><select id="llmPluginProvider"><option value="openai">OpenAI Compatible</option><option value="local">本地模型 / Ollama</option><option value="custom">自定义网关</option></select></label>
-                    <label><span>模型</span><input id="llmPluginModel" type="text" placeholder="gpt-4.1 / qwen-coder / deepseek-coder" /></label>
-                    <label><span>API Base</span><input id="llmPluginBaseUrl" type="text" placeholder="https://api.openai.com/v1" /></label>
-                    <label><span>API Key</span><input id="llmPluginApiKey" type="password" placeholder="sk-... / 本地模型可留空" /></label>
-                  </div>
-                  <textarea id="llmPluginPrompt" placeholder="让模型基于当前文件生成补丁、解释代码、补全函数或修复报错..."></textarea>
-                  <div class="llm-plugin-actions">
-                    <button id="llmPluginGenerateBtn" type="button">生成补丁</button>
-                    <button id="llmPluginInsertBtn" type="button">插入编辑器</button>
-                    <button id="llmPluginReviewBtn" type="button">发到 Review</button>
-                  </div>
-                  <div class="llm-plugin-output" id="llmPluginOutput">切到手动编码后，可以把当前代码上下文交给任意 OpenAI-compatible 模型生成候选补丁。</div>
-                </section>
-                <section class="code-review-comments">
-                  <div class="review-panel-head"><div><span>Review</span><h3>代码区评论</h3></div><button id="adoptSuggestionBtn" type="button">生成候选补丁</button></div>
-                  <div class="patch-preview-panel" id="patchPreviewPanel"><div class="patch-preview-empty">暂无候选补丁。先给建议投票，再生成候选。</div></div>
-                  <div class="live-comments" id="liveComments"></div>
-                  <form class="comment-form" id="commentForm">
-                    <select id="commentKind">
-                      <option value="建议">建议</option>
-                      <option value="问题">问题</option>
-                      <option value="采纳意见">采纳意见</option>
-                    </select>
-                    <input id="commentInput" type="text" placeholder="给当前代码区提建议..." />
-                    <button type="submit">发送</button>
-                  </form>
+                <section class="code-review-comments" id="reviewInspector">
+                  <small>REVIEWER · 自动评审</small>
+                  <h3>代码审查者</h3>
+                  <label for="policyChoice">新任务采用的规范</label>
+                  <select id="policyChoice"></select>
+                  <ol id="policyPreview"></ol>
+                  <button type="button" data-policy-open>管理公司与业务规范</button>
+                  <hr>
+                  <small>任务评审记录</small>
+                  <strong id="reviewTask"></strong>
+                  <p id="reviewApplied"></p>
+                  <div id="reviewLog"></div>
                 </section>
               </section>
               <section class="open-world-content-panel qf-panel" id="issuesPanel">
@@ -587,8 +609,8 @@
               </section>
 
               <section class="open-world-content-panel qf-panel" id="governancePanel">
-                <div class="qf-panel-head"><h3>队长投票 / 合并门禁</h3><span id="captainInlineName">未选出</span></div>
-                <div class="inline-governance-grid"><div class="captain-votes" id="captainVoteInlineList"></div><div class="gate-list"><div><b></b><span>Agent 内部三轮决议</span></div><div><b></b><span>语法校验通过</span></div><div><b></b><span>Reviewer 无阻塞</span></div><div><b></b><span>结果可回传 App</span></div></div></div>
+                <div class="qf-panel-head"><h3>审查与验证</h3><span id="captainInlineName">未选出</span></div>
+                <div id="captainVoteInlineList"></div>
               </section>
 
               <section class="open-world-content-panel qf-panel" id="recordsPanel">
@@ -612,207 +634,29 @@
         </section>
 
         <section class="open-source-world-view view-panel" id="openSourceWorldView">
-          <div class="osw-shell">
-            <aside class="osw-sidebar">
-              <div class="osw-brand">
-                <div class="brand-mark">源</div>
-                <div>
-                  <strong>开源世界</strong>
-                  <span>Public QuantumFlow Hub</span>
-                </div>
-              </div>
-              <button class="osw-nav active" type="button" data-osw-panel-target="oswDashboardPanel">仪表盘</button>
-              <button class="osw-nav" type="button" data-osw-panel-target="oswReposPanel">仓库</button>
-              <button class="osw-nav" type="button" data-osw-panel-target="oswIssuesPanel">议题</button>
-              <button class="osw-nav" type="button" data-osw-panel-target="oswPullsPanel">拉取请求</button>
-              <button class="osw-nav" type="button" data-osw-panel-target="oswAuditPanel">Agent 审计</button>
-              <button class="osw-nav" type="button" data-osw-panel-target="oswJoinProjectPanel">加入项目</button>
-              <button class="osw-nav" type="button" data-osw-panel-target="oswChatPanel">公开聊天</button>
-              <section class="osw-card">
-                <div class="qf-panel-head">
-                  <h3>顶级仓库</h3>
-                  <button type="button" data-osw-panel-target="oswNewRepoPanel">新建</button>
-                </div>
-                <div class="osw-repo-list" id="publicRepoSidebarList">
-                  <button><strong>quantumflow-runtime</strong><span>调度 / WebSocket / Connector</span></button>
-                  <button><strong>agent-desktop</strong><span>调度中枢 / 源文明 / UI</span></button>
-                  <button><strong>app-connectors</strong><span>飞书 / 企业微信 / 微信客服</span></button>
-                </div>
-              </section>
-            </aside>
-
-            <main class="osw-main">
+          <div class="hub-shell">
+            <nav class="hub-nav" aria-label="协作空间">
+              <strong>协作空间</strong>
+              <button data-osw-panel-target="oswDashboardPanel">团队动态</button>
+              <button data-osw-panel-target="oswReposPanel">项目仓库</button>
+              <button data-osw-panel-target="oswIssuesPanel">需求与议题</button>
+              <button data-osw-panel-target="oswPullsPanel">交付记录</button>
+              <button data-osw-panel-target="oswAuditPanel">Agent 审计</button>
+              <button data-osw-panel-target="oswJoinProjectPanel">项目房间</button>
+              <button data-osw-panel-target="oswChatPanel">公开讨论</button>
+            </nav>
+            <main class="hub-main">
               <section class="osw-page-panel active" id="oswDashboardPanel">
-                <header class="osw-top">
-                  <div>
-                    <span>Open Source World</span>
-                    <h2>开源世界</h2>
-                  </div>
-                  <div class="osw-search">
-                    <input type="text" placeholder="搜索仓库、议题、Agent、贡献者..." />
-                    <button type="button">搜索</button>
-                  </div>
-                </header>
-
-                <section class="osw-compose">
-                  <textarea id="oswComposeInput" placeholder="可以提问，或输入 @Agent 补充背景"></textarea>
-                  <div>
-                    <button type="button" data-osw-action="issue">创建议题</button>
-                    <button type="button" data-osw-action="code">编写代码</button>
-                    <button type="button" data-osw-action="pull">拉取请求</button>
-                    <button type="button" data-osw-action="audit">请求 Agent 审计</button>
-                  </div>
-                </section>
-
-                <section class="osw-grid">
-                  <article class="osw-card osw-feed">
-                    <div class="qf-panel-head">
-                      <h3>公开动态</h3>
-                      <span>仓库 / PR / Agent</span>
-                    </div>
-                    <div class="osw-feed-list" id="publicFeedList">
-                      <div class="osw-feed-item">
-                        <b>Assistant</b>
-                        <strong>运行前端静态校验，等待完整冒烟测试。</strong>
-                        <p>结论：已完成语法和路由级检查。下一步由 Tester Agent 触发真实冒烟测试，并把结果写入公开日志。</p>
-                        <em>Agent 审计 · just now</em>
-                      </div>
-                      <div class="osw-feed-item">
-                        <b>Reviewer Agent</b>
-                        <strong>候选补丁需要先通过语法校验。</strong>
-                        <p>投票最高的建议会进入候选补丁，但只有校验通过后才能写入仓库。</p>
-                        <em>Review Gate · 12 min ago</em>
-                      </div>
-                      <div class="osw-feed-item">
-                        <b>Backend Agent</b>
-                        <strong>新增 API Registry 与成员管理接口。</strong>
-                        <p>接口和成员现在会落库，支持添加、删除和实时刷新。</p>
-                        <em>Commit · 28 min ago</em>
-                      </div>
-                    </div>
-                  </article>
-
-                  <article class="osw-card osw-issues">
-                    <div class="qf-panel-head">
-                      <h3>我的任务</h3>
-                      <button type="button">新一期</button>
-                    </div>
-                    <div id="publicAssignedIssuesList">
-                      <div class="osw-issue-row"><strong>优化开源世界的 GitHub 风格布局</strong><span>open · Frontend Agent</span></div>
-                      <div class="osw-issue-row"><strong>验证 Agent 生成项目可运行</strong><span>open · Tester Agent</span></div>
-                      <div class="osw-issue-row"><strong>公开聊天接入真实用户身份</strong><span>planned · Backend Agent</span></div>
-                    </div>
-                  </article>
-
-                  <article class="osw-card osw-repo-preview">
-                    <div class="qf-panel-head">
-                      <h3>仓库预览</h3>
-                      <span>quantumflow-runtime</span>
-                    </div>
-                    <div class="osw-file"><span>server.py</span><em>FastAPI runtime</em></div>
-                    <div class="osw-file"><span>storage.py</span><em>SQLite persistence</em></div>
-                    <div class="osw-file"><span>quantumflow-mvp/app.js</span><em>desktop UI</em></div>
-                    <div class="osw-file"><span>README.md</span><em>project guide</em></div>
-                  </article>
-                </section>
-              </section>
-
-              <section class="osw-page-panel osw-placeholder-panel" id="oswReposPanel">
-                <div class="qf-panel-head">
-                  <h3>仓库</h3>
-                  <span>QuantumFlow 风格的公开代码仓库</span>
-                </div>
-                <div class="osw-repo-list" id="publicRepoList">
-                  <button><strong>quantumflow-runtime</strong><span>调度 / WebSocket / Connector</span></button>
-                  <button><strong>agent-desktop</strong><span>调度中枢 / 源文明 / UI</span></button>
-                  <button><strong>app-connectors</strong><span>飞书 / 企业微信 / 微信客服</span></button>
-                </div>
-              </section>
-
-              <section class="osw-page-panel osw-placeholder-panel osw-new-repo-panel" id="oswNewRepoPanel">
-                <div class="qf-panel-head">
-                  <h3>新建仓库</h3>
-                  <span>创建后会进入公开仓库列表和动态流</span>
-                </div>
-                <form class="osw-new-repo-form" id="oswNewRepoForm">
-                  <label><span>仓库名称</span><input id="oswRepoNameInput" type="text" placeholder="quantumflow-plugin" /></label>
-                  <label><span>仓库描述</span><input id="oswRepoDescInput" type="text" placeholder="多智能体插件、Connector 或工具模块" /></label>
-                  <label>
-                    <span>主要语言</span>
-                    <select id="oswRepoLangInput">
-                      <option value="Python">Python</option>
-                      <option value="JavaScript">JavaScript</option>
-                      <option value="TypeScript">TypeScript</option>
-                      <option value="Webhook">Webhook</option>
-                    </select>
-                  </label>
-                  <div class="osw-new-repo-actions">
-                    <button type="submit">创建仓库</button>
-                    <button type="button" data-osw-panel-target="oswReposPanel">返回仓库</button>
-                  </div>
+                <form id="hubRequest"><h2>发起团队协作</h2><button class="policyPick" data-policy-open type="button">规范 · 通用工程</button>
+                  <textarea id="oswComposeInput" required placeholder="项目目标、协作约束、验收条件"></textarea>
+                  <div><output></output><button type="submit">创建并执行</button></div>
                 </form>
+                <h3>最近任务</h3><div id="hubRuns"></div>
               </section>
-
-              <section class="osw-page-panel osw-placeholder-panel osw-detail-panel" id="oswRepoDetailPanel">
-                <div class="osw-detail-body" id="oswRepoDetail"></div>
-              </section>
-
-              <section class="osw-page-panel osw-placeholder-panel" id="oswIssuesPanel">
-                <div class="qf-panel-head">
-                  <h3>议题</h3>
-                  <span>公开需求、缺陷和 Agent 任务建议</span>
-                </div>
-                <div id="publicIssuesList">
-                  <div class="osw-issue-row"><strong>优化开源世界的 GitHub 风格布局</strong><span>open · Frontend Agent</span></div>
-                  <div class="osw-issue-row"><strong>验证 Agent 生成项目可运行</strong><span>open · Tester Agent</span></div>
-                  <div class="osw-issue-row"><strong>公开聊天接入真实用户身份</strong><span>planned · Backend Agent</span></div>
-                </div>
-              </section>
-
-              <section class="osw-page-panel osw-placeholder-panel osw-detail-panel" id="oswIssueDetailPanel">
-                <div class="osw-detail-body" id="oswIssueDetail"></div>
-              </section>
-
-              <section class="osw-page-panel osw-placeholder-panel" id="oswPullsPanel">
-                <div class="qf-panel-head">
-                  <h3>拉取请求</h3>
-                  <span>后续接入真实 GitHub / GitLab 后同步 PR</span>
-                </div>
-                <div id="publicPullsList">
-                  <div class="osw-issue-row"><strong>#18 source-civilization-layout</strong><span>review · Reviewer Agent</span></div>
-                  <div class="osw-issue-row"><strong>#21 feishu-task-loop</strong><span>draft · Backend Agent</span></div>
-                </div>
-              </section>
-
-              <section class="osw-page-panel osw-placeholder-panel osw-detail-panel" id="oswPullDetailPanel">
-                <div class="osw-detail-body" id="oswPullDetail"></div>
-              </section>
-
-              <section class="osw-page-panel osw-placeholder-panel" id="oswAuditPanel">
-                <div class="qf-panel-head">
-                  <h3>Agent 审计</h3>
-                  <span>公开展示 Agent 的执行结论、校验结果和风险说明</span>
-                </div>
-                <div id="publicAuditList">
-                  <div class="osw-feed-item">
-                    <b>Tester Agent</b>
-                    <strong>运行前端静态校验，等待完整冒烟测试。</strong>
-                    <p>下一步需要触发真实冒烟测试，并把结果写入公开日志。</p>
-                    <em>just now</em>
-                  </div>
-                  <div class="osw-feed-item">
-                    <b>Reviewer Agent</b>
-                    <strong>候选补丁必须通过语法校验。</strong>
-                    <p>投票最高的建议进入候选补丁，但只有校验通过后才能写入仓库。</p>
-                    <em>12 min ago</em>
-                  </div>
-                </div>
-              </section>
-
-              <section class="osw-page-panel osw-placeholder-panel osw-detail-panel" id="oswAuditDetailPanel">
-                <div class="osw-detail-body" id="oswAuditDetail"></div>
-              </section>
-
+              <section class="osw-page-panel" id="oswReposPanel"><h2>工作区仓库</h2><button data-hub="repositoriesPanel">管理仓库</button><div id="hubRepos"></div></section>
+              <section class="osw-page-panel" id="oswIssuesPanel"><h2>需求与议题</h2><button data-hub="issuesPanel">处理议题</button><div id="hubIssues"></div></section>
+              <section class="osw-page-panel" id="oswPullsPanel"><h2>交付记录</h2><div id="hubPackages"></div></section>
+              <section class="osw-page-panel" id="oswAuditPanel"><h2>Agent 审计</h2><div id="hubAudit"></div></section>
               <section class="osw-page-panel osw-placeholder-panel osw-join-project-panel" id="oswJoinProjectPanel">
                 <div class="qf-panel-head">
                   <h3>项目房间</h3>
@@ -860,10 +704,10 @@
               </section>
             </main>
 
-            <aside class="osw-chat">
+            <aside class="hub-people">
               <section class="qf-panel osw-online-dock">
                 <div class="qf-panel-head"><h3>在线情况</h3><span id="publicWorldOnlineCount">0 online</span></div>
-                <div class="osw-online-summary"><strong id="publicWorldOnlineTotal">0</strong><span>当前在线开发者与 Agent</span></div>
+                <div class="osw-online-summary"><strong id="publicWorldOnlineTotal">0</strong><span>工作区在线</span></div>
                 <div class="osw-online-list" id="publicWorldOnlineList"></div>
               </section>
             </aside>
@@ -880,13 +724,14 @@
               </div>
               <button class="profile-edit-button" id="profileEditBtn" type="button">编辑个人资料</button>
               <div class="profile-side-metrics" id="profileSideMetrics"></div>
+              <button class="profile-edit-button" data-routes>配置模型链路</button>
               <button class="profile-logout-button" id="logoutBtn" type="button">退出登录</button>
             </aside>
             <main class="profile-main-panel">
               <div class="profile-page-head">
                 <div>
                   <span>QuantumFlow Profile</span>
-                  <h2>用户信息中心</h2>
+                  <h2>个人与团队</h2>
                 </div>
                 <p>账号资料、参与项目、协作记录和个人设置集中在这里，进入系统后可随时从右上角用户名打开。</p>
               </div>
@@ -900,7 +745,7 @@
               <div class="profile-tab-panel active" data-profile-panel="overview">
                 <div class="profile-overview-grid" id="profileOverviewGrid"></div>
                 <section class="profile-section">
-                  <div class="profile-section-head"><span>Agents</span><strong>Agent 任务状态与 Token 消耗</strong></div>
+                  <div class="profile-section-head"><span>Agents</span><strong>团队实时分工与产物</strong></div>
                   <div class="profile-agent-runtime" id="profileAgentRuntimeList"></div>
                 </section>
               </div>
@@ -958,14 +803,14 @@
               </div>
               <div class="room-page-actions">
                 <button type="button" id="roomInviteCopyBtn">复制邀请码</button>
-                <button type="button" id="roomBackBtn">返回开发者中心</button>
+                <button type="button" id="roomBackBtn">返回房间列表</button>
               </div>
             </header>
             <main class="room-page-grid">
               <section class="room-chat-panel">
                 <div class="room-panel-title"><span>Group Chat</span><strong>小组交流</strong></div>
                 <div class="room-message-list" id="roomMessageList"></div>
-                <form class="room-message-form" id="roomMessageForm">
+                <output id="roomMessageState"></output><form class="room-message-form" id="roomMessageForm">
                   <select id="roomMessageKind">
                     <option value="chat">闲聊</option>
                     <option value="idea">思路</option>
@@ -973,48 +818,34 @@
                     <option value="file">文件</option>
                   </select>
                   <input id="roomFileInput" type="file" />
-                  <textarea id="roomMessageInput" placeholder="在项目房间里发消息、思路、代码片段，或选择文件后发送文件记录..."></textarea>
+                  <textarea id="roomMessageInput" maxlength="5000" placeholder="在项目房间里发消息、思路、代码片段，或选择文件后发送文件记录..."></textarea>
                   <button type="submit">发送</button>
                 </form>
               </section>
               <section class="room-doc-panel">
-                <div class="room-panel-title"><span>Docs</span><strong>项目文档</strong></div>
+                <div class="room-panel-title"><span>Docs</span><strong>本机项目草稿</strong></div>
                 <input id="roomDocTitle" type="text" placeholder="文档标题，例如：当前迭代目标" />
                 <textarea id="roomDocContent" placeholder="在这里写项目文档、需求理解、会议纪要、验收标准或接口说明..."></textarea>
                 <div class="room-doc-actions"><span id="roomDocState">本地草稿</span><button type="button" id="roomDocSaveBtn">保存文档</button></div>
               </section>
               <section class="room-workspace-panel">
-                <div class="room-panel-title"><span>Pair Workspace</span><strong>多人协同合作</strong></div>
+                <div class="room-panel-title"><span>Agent Team</span><strong>团队任务</strong></div>
                 <div class="workspace-collab-grid room-collab-grid">
                   <section class="workspace-command-panel">
-                    <div class="workspace-mini-head"><span>Codex Task</span><strong>交给 Agent</strong></div>
-                    <select class="workspace-room-select" id="workspaceRoomSelect"><option value="">当前项目房间</option></select>
-                    <form class="workspace-task-form" id="workspaceTaskForm">
-                      <textarea id="workspaceTaskInput" placeholder="输入要一起开发的需求，例如：让 Codex 生成登录页并交给调度中枢 Agent 自动编码。"></textarea>
+                    <button type="button" id="useRoomDoc">将文档填入需求</button>
+                    <form class="workspace-task-form" id="workspaceTaskForm"><button class="policyPick" data-policy-open type="button">规范 · 通用工程</button>
+                      <textarea id="workspaceTaskInput" placeholder="向共享工作区提交需求与验收标准"></textarea>
                       <div>
-                        <select id="workspaceTaskOwner"><option value="frontend">Frontend Agent</option><option value="backend">Backend Agent</option><option value="tester">Tester Agent</option><option value="reviewer">Reviewer Agent</option></select>
-                        <button type="submit">交给 Codex / Agent</button>
+                        <button type="submit">提交团队任务</button><output id="roomTaskResult"></output>
                       </div>
                     </form>
                     <div class="workspace-task-list" id="workspaceTaskList"></div>
                   </section>
-                  <section class="workspace-discussion-panel">
-                    <div class="workspace-mini-head"><span>Discussion</span><strong>实现讨论</strong></div>
-                    <div class="workspace-discussion-list" id="workspaceDiscussionList"></div>
-                    <form class="workspace-chat-form" id="workspaceChatForm">
-                      <input id="workspaceChatInput" type="text" placeholder="和其他开发者、Codex 一起讨论实现方案..." autocomplete="off" />
-                      <button type="submit">发送</button>
-                    </form>
-                  </section>
-                  <aside class="workspace-code-panel">
-                    <div class="workspace-participants-head"><span>Participants</span><strong>参与的开发者</strong></div>
-                    <div class="workspace-online-mini" id="workspaceOnlineMini"></div>
-                  </aside>
                 </div>
               </section>
               <aside class="room-side-panel">
                 <section><h3>房间信息</h3><div class="room-facts" id="roomFacts"></div></section>
-                <section><h3>在线开发者</h3><div class="workspace-online-mini" id="roomOnlineList"></div></section>
+                <section><h3>工作区在线</h3><div class="workspace-online-mini" id="roomOnlineList"></div></section>
               </aside>
             </main>
           </div>
@@ -1031,13 +862,8 @@
 
             <section class="admin-grid">
               <article class="admin-panel admin-subpanel active" id="adminOverviewPanel">
-                <div class="admin-panel-head"><h3>管理中心概览</h3><span>Admin reserved</span></div>
-                <div class="admin-overview-grid">
-                  <div><strong>5</strong><span>核心接口预留</span></div>
-                  <div><strong>4</strong><span>权限模块待上线</span></div>
-                  <div><strong>1</strong><span>实时群聊通道</span></div>
-                  <div><strong>0</strong><span>已开放管理员</span></div>
-                </div>
+                <div class="admin-panel-head"><h3>团队运行概览</h3><span id="adminHealth"></span></div>
+                <div id="adminRunList"></div>
                 <div class="admin-chart-grid" id="adminOverviewCharts"></div>
                 <div class="admin-overview-workbench">
                   <section class="admin-status-card">
@@ -1094,7 +920,7 @@
               </article>
 
               <article class="admin-panel admin-subpanel admin-chat-panel" id="adminChatPanel">
-                <div class="admin-panel-head"><h3>开发者实时群聊</h3><span id="adminChatOnline">4 online</span></div>
+                <div class="admin-panel-head"><h3>开发者实时群聊</h3><span id="adminChatOnline">0 online</span></div>
                 <div class="admin-chat-shell">
                   <section class="admin-chat-main">
                     <div class="admin-chat-list" id="adminChatList"></div>
@@ -1126,8 +952,8 @@
           <div class="floating-tool-body"><div class="connector-grid connector-window-grid"><div><strong>企业微信</strong><span>connected</span></div><div><strong>飞书</strong><span>challenge ok</span></div><div><strong>抖音</strong><span>planned</span></div><div><strong>微信客服</strong><span>planned</span></div></div></div>
         </section>
         <section class="floating-tool-window" id="governanceWindow" aria-hidden="true">
-          <div class="floating-tool-head"><div><span class="project-kicker">Governance</span><h2>队长投票 / 合并门禁</h2></div><button class="icon-button floating-close" data-close-window="governanceWindow" title="关闭">×</button></div>
-          <div class="floating-tool-body two-column"><section class="qf-panel captain-card"><div class="qf-panel-head"><h3>队长投票</h3><span>Agent 内部决议</span></div><p>队长由 Agent 内部自动投票三轮产生，只有三轮持续平票才进入人工审核。</p><div class="captain-votes" id="captainVoteList"></div></section><section class="qf-panel"><div class="qf-panel-head"><h3>合并门禁</h3><span>必须通过</span></div><div class="gate-list"><div><b></b><span>Agent 内部三轮决议</span></div><div><b></b><span>语法校验通过</span></div><div><b></b><span>Reviewer 无阻塞</span></div><div><b></b><span>结果可回传 App</span></div></div></section></div>
+          <div class="floating-tool-head"><div><span class="project-kicker">Governance</span><h2>审查与验证</h2></div><button class="icon-button floating-close" data-close-window="governanceWindow" title="关闭">×</button></div>
+          <div class="floating-tool-body"><div id="captainVoteList"></div></div>
         </section>
         <section class="floating-tool-window" id="recordsWindow" aria-hidden="true">
           <div class="floating-tool-head"><div><span class="project-kicker">Accepted Changes</span><h2>采纳记录</h2></div><button class="icon-button floating-close" data-close-window="recordsWindow" title="关闭">×</button></div>
@@ -1135,7 +961,7 @@
         </section>
         <section class="floating-tool-window" id="notificationWindow" aria-hidden="true">
           <div class="floating-tool-head"><div><span class="project-kicker">Connectors</span><h2>通知队列 / 手动飞书</h2></div><button class="icon-button floating-close" data-close-window="notificationWindow" title="关闭">×</button></div>
-          <div class="floating-tool-body notification-body"><div class="qf-panel"><div class="qf-panel-head"><h3>飞书配置</h3><span id="connectorConfigState">未配置</span></div><form class="connector-config-form" id="connectorConfigForm"><input id="feishuWebhookInput" type="password" placeholder="粘贴飞书机器人 Webhook" /><button type="submit">保存</button></form><div class="connector-action-row"><button class="flush-outbox-button" id="testFeishuBtn" type="button">发送测试</button><button class="flush-outbox-button" id="flushOutboxBtn" type="button">发送队列</button></div><form class="manual-feishu-form" id="manualFeishuForm"><input id="manualFeishuInput" type="text" placeholder="输入要发到飞书群的消息" /><button type="submit">发送</button></form></div><div class="qf-panel"><div class="qf-panel-head"><h3>通知队列</h3><span>sent / failed / pending</span></div><div class="patch-history-list" id="outboxList"></div></div></div>
+          <div class="floating-tool-body notification-body"><div class="qf-panel"><div class="qf-panel-head"><h3>飞书配置</h3><span id="connectorConfigState">未配置</span></div><form class="connector-config-form" id="connectorConfigForm"><input id="feishuWebhookInput" type="password" placeholder="粘贴飞书机器人 Webhook" /><button type="submit">保存</button></form><div class="connector-action-row"><button class="flush-outbox-button" id="testFeishuBtn" type="button">发送测试</button><button class="flush-outbox-button" id="flushOutboxBtn" type="button">发送队列</button></div><form class="manual-feishu-form" id="floatingFeishuForm"><input id="floatingFeishuInput" type="text" placeholder="输入要发到飞书群的消息" /><button type="submit">发送</button></form></div><div class="qf-panel"><div class="qf-panel-head"><h3>通知队列</h3><span>sent / failed / pending</span></div><div class="patch-history-list" id="outboxList"></div></div></div>
         </section>
         <section class="floating-tool-window runtime-tools-window" id="runtimeToolsWindow" aria-hidden="true">
           <div class="floating-tool-head"><div><span class="project-kicker">Execution Console</span><h2>运行与视觉执行台</h2></div><button class="icon-button floating-close" data-close-window="runtimeToolsWindow" title="关闭">×</button></div>
@@ -1210,6 +1036,32 @@
       </div>
     </section>
 
-    <script src="/app.js?v=20261104-deepseek"></script>
-  </body>
+    <dialog id="artifactDialog" aria-labelledby="artifactName">
+      <header><div><small id="artifactOwner"></small><h2 id="artifactName">代码产物</h2></div>
+        <form method="dialog"><button autofocus>关闭</button></form>
+      </header>
+      <pre><code id="artifactBody"></code></pre>
+    </dialog>
+    <script type="module" src="/app.js?v=20261221-modules"></script>
+  <dialog id="policyDialog" aria-labelledby="policyHeading">
+    <form id="policyEditor">
+      <header><div><small>代码审查者</small><h2 id="policyHeading">公司与业务规范</h2></div>
+        <button type="button" id="policyClose" aria-label="关闭">×</button></header>
+      <label for="policyLibrary">从现有规范开始</label>
+      <select id="policyLibrary"></select>
+      <div class="policyActions">
+        <button type="button" id="policyNew">新建</button>
+        <button type="button" id="policyCopy">复制为新规范</button>
+        <button type="button" id="policyRemove">删除</button>
+      </div>
+      <label for="policyName">公司 / 业务线</label>
+      <input id="policyName" required maxlength="64" placeholder="例如：星海科技 · 订单服务">
+      <label for="policyRules">必须遵守的规则 · 每行一条，最多 12 条</label>
+      <textarea id="policyRules" required rows="7" placeholder="例如：金额使用整数分，不使用浮点数。&#10;创建订单须支持请求幂等。"></textarea>
+      <p>保存在本机当前账号。所选规范用于之后提交的任务，随任务发送给模型。评审记录在工作区共享，请勿填写密钥或客户隐私。</p>
+      <output id="policyMessage" role="status"></output>
+      <button type="submit" id="policySave">保存并启用</button>
+    </form>
+  </dialog>
+</body>
 </html>

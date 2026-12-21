@@ -1,0 +1,1007 @@
+/* Code workspace final polish: compact agent dock and calmer review feed. */
+
+body.platform-mode .qf-code.open-world-content-panel.active,
+body.desktop-app.platform-mode .qf-code.open-world-content-panel.active {
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  grid-template-columns: minmax(0, 1fr) 292px 330px !important;
+  grid-template-areas:
+    "head head head"
+    "code agent review" !important;
+  gap: 12px !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+body.platform-mode .qf-code .code-browser-head,
+body.desktop-app.platform-mode .qf-code .code-browser-head {
+  grid-area: head !important;
+}
+
+body.platform-mode .qf-code .code-layout,
+body.desktop-app.platform-mode .qf-code .code-layout {
+  grid-area: code !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+body.platform-mode .qf-code .auto-code-panel.active,
+body.desktop-app.platform-mode .qf-code .auto-code-panel.active {
+  grid-area: agent !important;
+  position: relative !important;
+  inset: auto !important;
+  z-index: 2 !important;
+  width: 292px !important;
+  min-width: 292px !important;
+  max-width: 292px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 10px !important;
+  overflow: hidden !important;
+  border-radius: 8px !important;
+}
+
+body.platform-mode .qf-code .auto-code-brand,
+body.desktop-app.platform-mode .qf-code .auto-code-brand {
+  min-height: 30px !important;
+  margin-bottom: 8px !important;
+}
+
+body.platform-mode .qf-code .auto-code-hero,
+body.desktop-app.platform-mode .qf-code .auto-code-hero {
+  grid-template-columns: 34px minmax(0, 1fr) !important;
+  gap: 8px !important;
+  min-height: 58px !important;
+  padding: 9px !important;
+}
+
+body.platform-mode .qf-code .auto-code-hero p,
+body.desktop-app.platform-mode .qf-code .auto-code-hero p,
+body.platform-mode .qf-code .auto-code-points,
+body.desktop-app.platform-mode .qf-code .auto-code-points {
+  display: none !important;
+}
+
+body.platform-mode .qf-code .auto-code-hero h3,
+body.desktop-app.platform-mode .qf-code .auto-code-hero h3 {
+  margin: 0 !important;
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+
+body.platform-mode .qf-code .auto-agent-grid,
+body.desktop-app.platform-mode .qf-code .auto-agent-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+body.platform-mode .qf-code .auto-agent-grid button,
+body.desktop-app.platform-mode .qf-code .auto-agent-grid button {
+  min-height: 78px !important;
+  padding: 10px !important;
+}
+
+body.platform-mode .qf-code .agent-arbitration-note,
+body.desktop-app.platform-mode .qf-code .agent-arbitration-note {
+  min-height: 32px !important;
+  padding: 8px 10px !important;
+  font-size: 11px !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+}
+
+body.platform-mode .qf-code .auto-code-form,
+body.desktop-app.platform-mode .qf-code .auto-code-form {
+  display: grid !important;
+  grid-template-rows: minmax(74px, 1fr) 34px 38px !important;
+  gap: 8px !important;
+  min-height: 0 !important;
+}
+
+body.platform-mode .qf-code .auto-code-form textarea,
+body.desktop-app.platform-mode .qf-code .auto-code-form textarea {
+  min-height: 74px !important;
+  max-height: 120px !important;
+}
+
+body.platform-mode .qf-code .code-review-comments,
+body.desktop-app.platform-mode .qf-code .code-review-comments {
+  grid-area: review !important;
+  position: relative !important;
+  inset: auto !important;
+  width: 330px !important;
+  min-width: 330px !important;
+  max-width: 330px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  grid-template-rows: auto auto minmax(0, 1fr) auto !important;
+  overflow: hidden !important;
+  border-radius: 8px !important;
+}
+
+body.platform-mode .qf-code .live-comments,
+body.desktop-app.platform-mode .qf-code .live-comments {
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow-y: auto !important;
+  padding-right: 4px !important;
+}
+
+body.platform-mode .qf-code .comment-bubble,
+body.desktop-app.platform-mode .qf-code .comment-bubble {
+  padding: 10px !important;
+  gap: 6px !important;
+}
+
+body.platform-mode .qf-code .comment-bubble span,
+body.desktop-app.platform-mode .qf-code .comment-bubble span {
+  display: -webkit-box !important;
+  line-height: 1.5 !important;
+  -webkit-line-clamp: 3 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+
+body.platform-mode .qf-code .comment-form,
+body.desktop-app.platform-mode .qf-code .comment-form {
+  grid-template-columns: 58px minmax(0, 1fr) 58px !important;
+  gap: 8px !important;
+}
+
+@media (max-width: 1280px) {
+  body.platform-mode .qf-code.open-world-content-panel.active,
+  body.desktop-app.platform-mode .qf-code.open-world-content-panel.active {
+    grid-template-columns: minmax(0, 1fr) 270px 300px !important;
+  }
+
+  body.platform-mode .qf-code .auto-code-panel.active,
+  body.desktop-app.platform-mode .qf-code .auto-code-panel.active {
+    width: 270px !important;
+    min-width: 270px !important;
+    max-width: 270px !important;
+  }
+
+  body.platform-mode .qf-code .code-review-comments,
+  body.desktop-app.platform-mode .qf-code .code-review-comments {
+    width: 300px !important;
+    min-width: 300px !important;
+    max-width: 300px !important;
+  }
+}
+
+/* Source Civilization code page final spacing pass */
+
+body.desktop-app.platform-mode {
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .main {
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .community-view.active {
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .open-world {
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-main {
+  width: 100% !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-code {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 22vw, 380px) !important;
+  grid-template-rows: 90px minmax(0, 1fr) !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-code .code-browser-head {
+  grid-column: 1 / -1 !important;
+  min-height: 90px !important;
+  padding: 18px 20px !important;
+}
+
+body.desktop-app.platform-mode .qf-code .code-layout {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns: clamp(170px, 12vw, 220px) minmax(0, 1fr) !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-code .file-tree {
+  min-width: 0 !important;
+  padding: 16px 14px !important;
+  overflow: auto !important;
+  scrollbar-width: none !important;
+}
+
+body.desktop-app.platform-mode .qf-code .file-tree::-webkit-scrollbar {
+  display: none !important;
+}
+
+body.desktop-app.platform-mode .qf-code .file-viewer {
+  position: relative !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-rows: 48px minmax(0, 1fr) !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-code .file-viewer-head {
+  min-width: 0 !important;
+  padding: 0 18px !important;
+}
+
+body.desktop-app.platform-mode .qf-code #repoCodeView,
+body.desktop-app.platform-mode .qf-code .manual-code-editor {
+  grid-row: 2 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: auto !important;
+  font-size: 16px !important;
+  line-height: 1.62 !important;
+}
+
+body.desktop-app.platform-mode .qf-code #repoCodeView {
+  padding: 18px 24px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-panel.active {
+  grid-row: 2 !important;
+  position: absolute !important;
+  left: clamp(14px, 2vw, 28px) !important;
+  right: clamp(14px, 2vw, 28px) !important;
+  top: clamp(54px, 7vh, 78px) !important;
+  bottom: clamp(14px, 2vh, 24px) !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  max-height: none !important;
+  z-index: 10 !important;
+  padding: clamp(14px, 1.5vw, 22px) !important;
+  gap: 12px !important;
+  display: grid !important;
+  grid-template-rows: 48px auto auto auto minmax(50px, auto) minmax(86px, auto) !important;
+  overflow: auto !important;
+  scrollbar-width: none !important;
+  border: 1px solid rgba(126, 231, 255, 0.34) !important;
+  background: rgba(13, 18, 35, 0.97) !important;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.32) !important;
+}
+
+body.desktop-app.platform-mode .auto-code-panel.active::-webkit-scrollbar {
+  display: none !important;
+}
+
+body.desktop-app.platform-mode .auto-code-brand {
+  min-height: 48px !important;
+  padding: 0 14px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-hero {
+  min-height: 112px !important;
+  padding: 18px !important;
+  grid-template-columns: 72px minmax(0, 1fr) !important;
+  align-items: center !important;
+}
+
+body.desktop-app.platform-mode .auto-code-icon {
+  width: 58px !important;
+  height: 58px !important;
+  font-size: 13px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-hero h3 {
+  font-size: clamp(22px, 2vw, 30px) !important;
+  line-height: 1.18 !important;
+}
+
+body.desktop-app.platform-mode .auto-code-hero p {
+  margin-top: 8px !important;
+  font-size: 14px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-points,
+body.desktop-app.platform-mode .auto-agent-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+body.desktop-app.platform-mode .auto-agent-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+body.desktop-app.platform-mode .auto-agent-grid button {
+  min-height: 92px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-form {
+  grid-template-columns: minmax(0, 1fr) 140px 170px !important;
+  gap: 12px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-form textarea {
+  height: 96px !important;
+  font-size: 15px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-form button,
+body.desktop-app.platform-mode .auto-code-form select {
+  min-height: 96px !important;
+}
+
+body.desktop-app.platform-mode .code-review-comments {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-rows: auto auto minmax(0, 1fr) auto !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .review-panel-head {
+  padding: 16px 16px 12px !important;
+}
+
+body.desktop-app.platform-mode .patch-preview-panel {
+  max-height: 88px !important;
+  margin: 0 14px 10px !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .code-review-comments .live-comments {
+  min-height: 0 !important;
+  overflow: auto !important;
+  padding: 0 14px 12px !important;
+  scrollbar-width: none !important;
+}
+
+body.desktop-app.platform-mode .code-review-comments .comment-form {
+  grid-template-columns: 74px minmax(0, 1fr) 82px !important;
+  gap: 10px !important;
+  padding: 12px 14px 14px !important;
+}
+
+body.desktop-app.platform-mode .code-review-comments .comment-form select,
+body.desktop-app.platform-mode .code-review-comments .comment-form input,
+body.desktop-app.platform-mode .code-review-comments .comment-form button {
+  height: 44px !important;
+  font-size: 14px !important;
+}
+
+body.desktop-app.platform-mode .qf-code,
+body.desktop-app.platform-mode .qf-code * {
+  max-width: 100%;
+}
+
+body.desktop-app.platform-mode .qf-code {
+  scrollbar-width: none !important;
+}
+
+body.desktop-app.platform-mode .qf-code::-webkit-scrollbar {
+  display: none !important;
+}
+
+body.desktop-app .room-toolbar span::after {
+  content: " 自动适配";
+}
+
+.qf-final-runtime-side-console-sentinel {
+  display: contents;
+}
+
+/* Final product-name, runtime fullscreen, and side-console pass. */
+
+body.runtime-environment-mode .app-shell,
+body.desktop-app.runtime-environment-mode .app-shell {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100vw !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+body.runtime-environment-mode .sidebar,
+body.desktop-app.runtime-environment-mode .sidebar,
+body.runtime-environment-mode .agent-strip,
+body.desktop-app.runtime-environment-mode .agent-strip {
+  display: none !important;
+}
+
+body.runtime-environment-mode .main,
+body.desktop-app.runtime-environment-mode .main {
+  grid-column: 1 / -1 !important;
+  width: 100vw !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+body.runtime-environment-mode .topbar,
+body.desktop-app.runtime-environment-mode .topbar {
+  width: 100% !important;
+  max-width: none !important;
+  padding: 0 28px !important;
+}
+
+body.runtime-environment-mode .runtime-environment-view.active,
+body.desktop-app.runtime-environment-mode .runtime-environment-view.active {
+  width: 100vw !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+body.platform-mode .qf-code,
+body.desktop-app.platform-mode .qf-code {
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 17vw, 300px) clamp(300px, 21vw, 360px) !important;
+  grid-template-rows: 72px minmax(0, 1fr) !important;
+}
+
+body.platform-mode .qf-code .code-layout,
+body.desktop-app.platform-mode .qf-code .code-layout {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+}
+
+body.platform-mode .auto-code-panel.active,
+body.desktop-app.platform-mode .auto-code-panel.active {
+  position: static !important;
+  inset: auto !important;
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  padding: 12px !important;
+  gap: 10px !important;
+  display: grid !important;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto !important;
+  align-content: start !important;
+  overflow: auto !important;
+  border-left: 1px solid #2a3150 !important;
+  border-right: 1px solid #2a3150 !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  background: #0f1528 !important;
+  box-shadow: none !important;
+  scrollbar-width: none !important;
+}
+
+body.platform-mode .llm-plugin-panel.active,
+body.desktop-app.platform-mode .llm-plugin-panel.active {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  display: grid !important;
+  border-top: 0 !important;
+  border-bottom: 0 !important;
+  border-radius: 0 !important;
+  scrollbar-width: none !important;
+}
+
+body.platform-mode .llm-plugin-panel.active::-webkit-scrollbar,
+body.desktop-app.platform-mode .llm-plugin-panel.active::-webkit-scrollbar {
+  display: none !important;
+}
+
+body.platform-mode .auto-code-brand,
+body.desktop-app.platform-mode .auto-code-brand {
+  min-height: 34px !important;
+  padding: 0 !important;
+}
+
+body.platform-mode .auto-code-brand strong,
+body.desktop-app.platform-mode .auto-code-brand strong {
+  font-size: 14px !important;
+}
+
+body.platform-mode .auto-code-brand button,
+body.desktop-app.platform-mode .auto-code-brand button {
+  width: 28px !important;
+  height: 28px !important;
+  border: 1px solid #344063 !important;
+  background: #10172b !important;
+  border-radius: 6px !important;
+  font-size: 20px !important;
+}
+
+body.platform-mode .auto-code-hero,
+body.desktop-app.platform-mode .auto-code-hero {
+  min-height: 0 !important;
+  padding: 10px !important;
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) !important;
+  gap: 10px !important;
+  align-items: center !important;
+  border: 1px solid #253052 !important;
+  background: #0b1020 !important;
+}
+
+body.platform-mode .auto-code-icon,
+body.desktop-app.platform-mode .auto-code-icon {
+  width: 40px !important;
+  height: 40px !important;
+  margin: 0 !important;
+  border-width: 1px !important;
+  font-size: 10px !important;
+}
+
+body.platform-mode .auto-code-points,
+body.desktop-app.platform-mode .auto-code-points {
+  grid-template-columns: 1fr !important;
+  gap: 6px !important;
+}
+
+body.platform-mode .auto-code-points span,
+body.desktop-app.platform-mode .auto-code-points span {
+  min-height: 28px !important;
+  padding: 7px 8px 7px 22px !important;
+  border: 1px solid #253052 !important;
+  background: #0b1020 !important;
+  font-size: 11px !important;
+  line-height: 1.3 !important;
+}
+
+body.platform-mode .auto-code-points span::before,
+body.desktop-app.platform-mode .auto-code-points span::before {
+  left: 8px !important;
+  top: 11px !important;
+  width: 6px !important;
+  height: 6px !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #2fe098 !important;
+}
+
+body.platform-mode .auto-agent-grid,
+body.desktop-app.platform-mode .auto-agent-grid {
+  grid-template-columns: 1fr !important;
+  gap: 7px !important;
+}
+
+body.platform-mode .auto-agent-grid button,
+body.desktop-app.platform-mode .auto-agent-grid button {
+  min-height: 52px !important;
+  padding: 9px 9px 9px 48px !important;
+  border-radius: 7px !important;
+}
+
+body.platform-mode .auto-agent-grid i,
+body.desktop-app.platform-mode .auto-agent-grid i {
+  left: 10px !important;
+  top: 11px !important;
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 7px !important;
+  font-size: 10px !important;
+}
+
+body.platform-mode .auto-agent-grid strong,
+body.desktop-app.platform-mode .auto-agent-grid strong {
+  font-size: 12px !important;
+}
+
+body.platform-mode .auto-agent-grid span,
+body.desktop-app.platform-mode .auto-agent-grid span {
+  margin-top: 3px !important;
+  font-size: 10px !important;
+}
+
+body.platform-mode .agent-arbitration-note,
+body.desktop-app.platform-mode .agent-arbitration-note {
+  padding: 9px !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}
+
+body.platform-mode .auto-code-form,
+body.desktop-app.platform-mode .auto-code-form {
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+  align-self: end !important;
+}
+
+body.platform-mode .auto-code-form textarea,
+body.desktop-app.platform-mode .auto-code-form textarea {
+  height: 70px !important;
+  padding: 9px !important;
+  font-size: 12px !important;
+}
+
+body.platform-mode .auto-code-form button,
+body.desktop-app.platform-mode .auto-code-form button,
+body.platform-mode .auto-code-form select,
+body.desktop-app.platform-mode .auto-code-form select {
+  min-height: 38px !important;
+  height: 38px !important;
+  font-size: 13px !important;
+}
+
+body.platform-mode .code-review-comments,
+body.desktop-app.platform-mode .code-review-comments {
+  grid-column: 3 !important;
+  grid-row: 2 !important;
+}
+
+/* Desktop source-page nav guard: keep the commandbar below the custom window chrome. */
+
+body.desktop-app.platform-mode .qf-main {
+  display: grid !important;
+  grid-template-rows: max-content minmax(0, 1fr) !important;
+  gap: 10px !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 12px 0 0 !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .open-world-commandbar {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 30 !important;
+  min-height: 58px !important;
+  max-height: 112px !important;
+  flex-shrink: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  box-shadow: 0 10px 26px rgba(5, 8, 18, 0.24) !important;
+}
+
+body.desktop-app.platform-mode .open-world-actions {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding: 1px 0 6px !important;
+  scrollbar-width: thin !important;
+}
+
+body.desktop-app.platform-mode .open-world-actions button {
+  flex: 0 0 auto !important;
+  min-width: max-content !important;
+  height: 34px !important;
+  white-space: nowrap !important;
+}
+
+body.desktop-app.platform-mode .qf-main > .open-world-content-panel.active,
+body.desktop-app.platform-mode .qf-code {
+  grid-row: 2 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+/* Restore platform as part of the main app shell instead of an isolated editor page. */
+
+body.desktop-app.platform-mode .main {
+  display: grid !important;
+  grid-template-rows: 76px minmax(0, 1fr) !important;
+  height: calc(100vh - var(--desktop-chrome-height)) !important;
+  max-height: calc(100vh - var(--desktop-chrome-height)) !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .topbar {
+  grid-row: 1 !important;
+  display: flex !important;
+  min-height: 76px !important;
+  height: 76px !important;
+  padding: 0 20px !important;
+  position: relative !important;
+  z-index: 80 !important;
+  flex-shrink: 0 !important;
+}
+
+body.desktop-app.platform-mode .top-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  padding-bottom: 4px !important;
+  scrollbar-width: thin !important;
+}
+
+body.desktop-app.platform-mode .top-actions .tab-button,
+body.desktop-app.platform-mode .top-actions .user-chip,
+body.desktop-app.platform-mode .top-actions .icon-button,
+body.desktop-app.platform-mode .top-actions .primary-button {
+  flex: 0 0 auto !important;
+}
+
+body.desktop-app.platform-mode .community-view.active {
+  grid-row: 2 !important;
+  display: grid !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 10px 12px 12px !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .open-world,
+body.desktop-app.platform-mode .qf-world {
+  display: grid !important;
+  grid-template-columns: clamp(220px, 15vw, 292px) minmax(0, 1fr) clamp(240px, 17vw, 330px) !important;
+  gap: 12px !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-rail,
+body.desktop-app.platform-mode .qf-governance {
+  display: grid !important;
+  align-content: start !important;
+  gap: 12px !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: auto !important;
+}
+
+body.desktop-app.platform-mode .qf-main {
+  display: grid !important;
+  grid-template-rows: max-content minmax(0, 1fr) !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .open-world-commandbar {
+  position: relative !important;
+  top: auto !important;
+  z-index: 30 !important;
+  min-height: 58px !important;
+  margin: 0 !important;
+}
+
+body.desktop-app.platform-mode .qf-code {
+  grid-row: 2 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  grid-template-columns: minmax(0, 1fr) clamp(280px, 22vw, 360px) !important;
+}
+
+/* Final source-code workbench geometry: editor | auto agent | review. */
+
+body.platform-mode .qf-code.open-world-content-panel.active,
+body.desktop-app.platform-mode .qf-code.open-world-content-panel.active {
+  display: grid !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  grid-template-columns: minmax(0, 1fr) clamp(250px, 16vw, 310px) clamp(300px, 20vw, 360px) !important;
+  grid-template-rows: 72px minmax(0, 1fr) !important;
+  overflow: hidden !important;
+}
+
+body.platform-mode .qf-code .code-browser-head,
+body.desktop-app.platform-mode .qf-code .code-browser-head {
+  grid-column: 1 / -1 !important;
+  grid-row: 1 !important;
+}
+
+body.platform-mode .qf-code .code-layout,
+body.desktop-app.platform-mode .qf-code .code-layout {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-columns: clamp(150px, 10vw, 190px) minmax(0, 1fr) !important;
+  overflow: hidden !important;
+}
+
+body.platform-mode .auto-code-panel.active,
+body.desktop-app.platform-mode .auto-code-panel.active {
+  position: static !important;
+  inset: auto !important;
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 12px !important;
+  display: grid !important;
+  grid-template-rows: 34px auto auto minmax(0, 1fr) auto auto !important;
+  gap: 9px !important;
+  overflow: auto !important;
+  border: 0 !important;
+  border-left: 1px solid #2a3150 !important;
+  border-right: 1px solid #2a3150 !important;
+  border-radius: 0 !important;
+  background: #0f1528 !important;
+  box-shadow: none !important;
+  scrollbar-width: none !important;
+}
+
+body.platform-mode .auto-code-panel.active::-webkit-scrollbar,
+body.desktop-app.platform-mode .auto-code-panel.active::-webkit-scrollbar {
+  display: none !important;
+}
+
+body.platform-mode .auto-code-hero,
+body.desktop-app.platform-mode .auto-code-hero {
+  min-height: 0 !important;
+  padding: 10px !important;
+  grid-template-columns: 42px minmax(0, 1fr) !important;
+}
+
+body.platform-mode .auto-code-icon,
+body.desktop-app.platform-mode .auto-code-icon {
+  width: 38px !important;
+  height: 38px !important;
+  font-size: 10px !important;
+}
+
+body.platform-mode .auto-code-hero h3,
+body.desktop-app.platform-mode .auto-code-hero h3 {
+  font-size: 15px !important;
+  line-height: 1.25 !important;
+}
+
+body.platform-mode .auto-code-hero p,
+body.desktop-app.platform-mode .auto-code-hero p {
+  display: none !important;
+}
+
+body.platform-mode .auto-code-points,
+body.desktop-app.platform-mode .auto-code-points,
+body.platform-mode .auto-agent-grid,
+body.desktop-app.platform-mode .auto-agent-grid,
+body.platform-mode .auto-code-form,
+body.desktop-app.platform-mode .auto-code-form {
+  grid-template-columns: 1fr !important;
+}
+
+body.platform-mode .auto-agent-grid button,
+body.desktop-app.platform-mode .auto-agent-grid button {
+  min-height: 50px !important;
+}
+
+body.platform-mode .auto-code-form textarea,
+body.desktop-app.platform-mode .auto-code-form textarea {
+  height: 68px !important;
+}
+
+body.platform-mode .auto-code-form select,
+body.desktop-app.platform-mode .auto-code-form select,
+body.platform-mode .auto-code-form button,
+body.desktop-app.platform-mode .auto-code-form button {
+  min-height: 38px !important;
+  height: 38px !important;
+}
+
+body.platform-mode .code-review-comments,
+body.desktop-app.platform-mode .code-review-comments {
+  grid-column: 3 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+/* Final source page horizontal fill: keep the left rail fixed and stretch everything to the right edge. */
+
+body.desktop-app.platform-mode .community-view.active {
+  width: 100% !important;
+  max-width: none !important;
+  padding-right: 12px !important;
+}
+
+body.desktop-app.platform-mode .open-world,
+body.desktop-app.platform-mode .qf-world {
+  grid-template-columns: 272px minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: none !important;
+  justify-content: stretch !important;
+  align-items: stretch !important;
+}
+
+body.desktop-app.platform-mode .qf-rail {
+  grid-column: 1 !important;
+  width: 272px !important;
+  min-width: 272px !important;
+  max-width: 272px !important;
+}
+
+body.desktop-app.platform-mode .qf-governance {
+  display: none !important;
+}
+
+body.desktop-app.platform-mode .qf-main {
+  grid-column: 2 !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+body.desktop-app.platform-mode .open-world-commandbar,
+body.desktop-app.platform-mode .qf-main > .open-world-content-panel.active,
+body.desktop-app.platform-mode .qf-code.open-world-content-panel.active {
+  width: 100% !important;
+  max-width: none !important;
+}
+
+body.platform-mode .qf-code.open-world-content-panel.active,
+body.desktop-app.platform-mode .qf-code.open-world-content-panel.active,
+body.platform-mode .qf-code,
+body.desktop-app.platform-mode .qf-code {
+  grid-template-columns: minmax(0, 1.8fr) minmax(260px, 0.52fr) minmax(300px, 0.62fr) !important;
+}
+
+body.desktop-app.platform-mode .qf-code .code-layout {
+  grid-template-columns: 172px minmax(0, 1fr) !important;
+}
+
+/* Manual coding LLM plugin final placement. */
+
+body.manual-coding-mode.platform-mode .auto-code-panel,
+body.desktop-app.manual-coding-mode.platform-mode .auto-code-panel {
+  display: none !important;
+}
+
+body.manual-coding-mode.platform-mode .llm-plugin-panel.active,
+body.desktop-app.manual-coding-mode.platform-mode .llm-plugin-panel.active {
+  display: grid !important;
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  overflow: auto !important;
+}
+
+body.platform-mode:not(.manual-coding-mode) .llm-plugin-panel,
+body.desktop-app.platform-mode:not(.manual-coding-mode) .llm-plugin-panel {
+  display: none !important;
+}

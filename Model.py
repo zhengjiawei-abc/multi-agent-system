@@ -39,7 +39,7 @@ def profile_for_agent(agent_id: str) -> ModelProfile:
             os.getenv("CODEX_MODEL", default_model),
         ),
         temperature=float(os.getenv(f"{prefix}_TEMPERATURE", base.temperature)),
-        max_tokens=int(os.getenv(f"{prefix}_MAX_TOKENS", base.max_tokens)),
+        max_tokens=int(os.getenv(f"{prefix}_MAX_TOKENS", 8192 if agent_id in ("frontend", "backend") else 4096)),
     )
 
 

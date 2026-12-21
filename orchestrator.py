@@ -142,7 +142,7 @@ def build_prompt(agent_id: str, title: str, target_key: str) -> str:
         f"任务标题：{title}\n"
         f"目标文件：{target_key}（类型 .{suffix}）\n\n"
         "要求：\n"
-        "- 只输出该文件的完整内容，不要解释、不要 Markdown 代码围栏。\n"
+        "- 按本轮文件格式输出完整内容；若未指定文件组则只输出目标文件。不要解释或加代码围栏。\n"
         "- 代码必须可直接运行，命名清晰，包含必要入口和必要的注释。\n"
         "- 优先使用标准库和项目已有依赖；任务未明确要求时，不要新增外部服务或依赖。\n"
         "- 如果任务明确需要外部 API，通过环境变量读取配置，禁止硬编码任何密钥。\n"
@@ -169,6 +169,8 @@ def generate_agent_code(
     target_key: str,
     fallback: Callable[[], str],
     step: str = "",
+    context: str = "",
+    prompt_override: str = "",
 ) -> Dict[str, Any]:
     """Produce code for one agent through the LLM with full resilience.
 
@@ -177,6 +179,9 @@ def generate_agent_code(
     Never raises — on exhausted retries or an open breaker it returns the
     template fallback so the pipeline always completes.
     """
+    if context or prompt_override:
+        digest = hashlib.sha256(f"{title}\n{target_key}\n{prompt_override}\n{context}".encode()).hexdigest()
+        step = f"{step}:{digest}"
     cid = correlation_id(task_id, agent_id, step)
     with _idempotency_lock:
         if cid in _idempotency_cache:
@@ -189,7 +194,7 @@ def generate_agent_code(
             }
 
     def finish(code: str, source: str, attempts: int, error: Optional[str]) -> Dict[str, Any]:
-        if code.strip():
+        if code.strip() and source == "llm":
             with _idempotency_lock:
                 _idempotency_cache[cid] = code
         return {
@@ -211,7 +216,7 @@ def generate_agent_code(
     if breaker.is_open(agent_id):
         return finish(fallback(), "fallback", 0, "circuit_open")
 
-    prompt = build_prompt(agent_id, title, target_key)
+    prompt = (prompt_override or build_prompt(agent_id, title, target_key)) + context
     breaker.enter(agent_id)
     last_error: Optional[str] = None
     try:
@@ -255,6 +260,7 @@ def _is_non_transient(message: str) -> bool:
         "unauthorized",
         "401",
         "model_not_found",
+        "incomplete output: token limit reached",
     )
     return any(marker in lowered for marker in markers)
 

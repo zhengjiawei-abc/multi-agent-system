@@ -1,0 +1,627 @@
+/* Open Source World polish: slightly larger controls, project rooms, and permission chips. */
+
+body.open-source-mode .osw-shell {
+  grid-template-columns: 300px minmax(0, 1fr) 360px !important;
+  gap: 14px !important;
+  font-size: 15px;
+}
+
+body.open-source-mode .osw-nav {
+  height: 44px;
+  font-size: 15px;
+  padding: 0 14px;
+}
+
+body.open-source-mode .osw-card,
+body.open-source-mode .osw-top,
+body.open-source-mode .osw-compose,
+body.open-source-mode .osw-placeholder-panel,
+body.open-source-mode .osw-online-dock,
+body.open-source-mode .osw-remote-dock {
+  border-color: #344063;
+}
+
+body.open-source-mode .osw-top h2 {
+  font-size: 32px;
+}
+
+body.open-source-mode .osw-search input,
+body.open-source-mode .osw-search button,
+body.open-source-mode .osw-compose button,
+body.open-source-mode .osw-chat-form input,
+body.open-source-mode .osw-chat-form button,
+.osw-room-form input,
+.osw-room-form button,
+.osw-remote-form input,
+.osw-remote-form button {
+  min-height: 42px;
+  font-size: 14px;
+}
+
+body.open-source-mode .osw-compose textarea {
+  min-height: 112px;
+  font-size: 15px;
+}
+
+.osw-chat-form {
+  grid-template-columns: minmax(0, 1fr) 86px !important;
+  gap: 10px !important;
+  padding-top: 12px;
+}
+
+.osw-chat-form input {
+  padding: 0 14px !important;
+}
+
+.osw-room-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+}
+
+.osw-room-card,
+.osw-remote-dock {
+  border: 1px solid #253052;
+  background: #0b1020;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.osw-room-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+}
+
+.osw-join-copy strong,
+.osw-join-copy span {
+  display: block;
+}
+
+.osw-join-copy strong {
+  color: #edf3ff;
+  font-size: 17px;
+}
+
+.osw-join-copy span,
+.osw-remote-dock p {
+  margin-top: 5px;
+  color: #9fb0d8;
+  line-height: 1.55;
+}
+
+.osw-room-form,
+.osw-remote-form {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.9fr) minmax(220px, 1.2fr) 112px;
+  gap: 10px;
+}
+
+.osw-room-form.join,
+.osw-remote-form {
+  grid-template-columns: minmax(0, 1fr) 112px;
+}
+
+.osw-network-facts {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.osw-network-facts div {
+  display: grid;
+  gap: 5px;
+  border: 1px solid #253052;
+  background: #11172b;
+  border-radius: 7px;
+  padding: 10px;
+}
+
+.osw-network-facts span {
+  color: #8f9bb8;
+  font-size: 12px;
+}
+
+.osw-network-facts code {
+  color: #7ee7ff;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.osw-join-result {
+  border: 1px solid #253052;
+  background: #11172b;
+  color: #9fb0d8;
+  border-radius: 7px;
+  padding: 11px 12px;
+}
+
+.osw-my-room-list,
+.osw-room-card .project-room-list {
+  max-height: calc(100vh - 430px);
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.osw-my-room-list::-webkit-scrollbar,
+.osw-room-card .project-room-list::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 1500px) {
+  .osw-room-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .osw-room-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Final form-control system: remove browser-default white controls everywhere. */
+
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
+  min-width: 0;
+  border: 1px solid #344063;
+  background: #0b1020;
+  color: #edf3ff;
+  border-radius: 7px;
+  font-family: inherit;
+  outline: none;
+}
+
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select) {
+  min-height: 36px;
+  padding: 0 10px;
+}
+
+:where(textarea) {
+  padding: 10px 12px;
+  line-height: 1.55;
+  resize: none;
+  scrollbar-color: rgba(126, 231, 255, 0.45) rgba(16, 23, 43, 0.82);
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
+:where(textarea)::-webkit-scrollbar,
+.floating-tool-body::-webkit-scrollbar,
+.issue-window-list::-webkit-scrollbar,
+.issue-strip::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+:where(textarea)::-webkit-scrollbar-track,
+.floating-tool-body::-webkit-scrollbar-track,
+.issue-window-list::-webkit-scrollbar-track,
+.issue-strip::-webkit-scrollbar-track {
+  background: rgba(16, 23, 43, 0.7);
+  border-radius: 999px;
+}
+
+:where(textarea)::-webkit-scrollbar-thumb,
+.floating-tool-body::-webkit-scrollbar-thumb,
+.issue-window-list::-webkit-scrollbar-thumb,
+.issue-strip::-webkit-scrollbar-thumb {
+  border: 2px solid rgba(16, 23, 43, 0.78);
+  background: rgba(126, 231, 255, 0.48);
+  border-radius: 999px;
+}
+
+:where(textarea)::-webkit-scrollbar-thumb:hover,
+.floating-tool-body::-webkit-scrollbar-thumb:hover,
+.issue-window-list::-webkit-scrollbar-thumb:hover,
+.issue-strip::-webkit-scrollbar-thumb:hover {
+  background: rgba(146, 255, 215, 0.72);
+}
+
+:where(textarea)::-webkit-resizer {
+  display: none;
+}
+
+:where(input, textarea)::placeholder {
+  color: #7f8bad;
+}
+
+:where(select) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 34px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #9fb0d8 50%),
+    linear-gradient(135deg, #9fb0d8 50%, transparent 50%);
+  background-position:
+    calc(100% - 17px) 50%,
+    calc(100% - 11px) 50%;
+  background-size: 6px 6px, 6px 6px;
+  background-repeat: no-repeat;
+}
+
+:where(input[type="file"]) {
+  display: flex;
+  align-items: center;
+  padding: 4px;
+  color: #9fb0d8;
+  font-size: 12px;
+}
+
+:where(input[type="file"])::file-selector-button {
+  height: 28px;
+  margin-right: 8px;
+  border: 1px solid rgba(33, 214, 231, 0.48);
+  background: rgba(33, 214, 231, 0.14);
+  color: #7ee7ff;
+  border-radius: 6px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+:where(input[type="file"])::-webkit-file-upload-button {
+  height: 28px;
+  margin-right: 8px;
+  border: 1px solid rgba(33, 214, 231, 0.48);
+  background: rgba(33, 214, 231, 0.14);
+  color: #7ee7ff;
+  border-radius: 6px;
+  padding: 0 10px;
+  font-family: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+:where(form button, .osw-detail-body button, .room-page-actions button, .project-room-item button) {
+  border: 1px solid rgba(33, 214, 231, 0.5);
+  background: rgba(33, 214, 231, 0.14);
+  color: #7ee7ff;
+  border-radius: 7px;
+  font-family: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+:where(form button, .osw-detail-body button, .room-page-actions button, .project-room-item button):hover {
+  border-color: #21d6e7;
+  background: rgba(33, 214, 231, 0.22);
+}
+
+:where(input, select, textarea):focus {
+  border-color: rgba(33, 214, 231, 0.72);
+  box-shadow: 0 0 0 2px rgba(33, 214, 231, 0.12);
+}
+
+/* Final admin permission layout: button chips, no native checkbox, no vertical labels. */
+
+body.admin-mode #adminMemberForm.admin-inline-form {
+  grid-template-columns: minmax(220px, 1fr) 160px minmax(240px, 0.7fr) 86px !important;
+  align-items: start !important;
+}
+
+body.admin-mode .admin-permission-picker {
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  align-items: center !important;
+  min-height: 42px !important;
+}
+
+body.admin-mode .admin-permission-picker button {
+  width: auto !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  border: 1px solid #2f3b62 !important;
+  background: #0b1020 !important;
+  color: #c7d2f3 !important;
+  border-radius: 999px !important;
+  padding: 0 15px !important;
+  font-size: 14px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+body.admin-mode .admin-permission-picker button[aria-pressed="true"] {
+  border-color: rgba(33, 214, 231, 0.68) !important;
+  background: rgba(33, 214, 231, 0.16) !important;
+  color: #7ee7ff !important;
+  box-shadow: 0 0 0 1px rgba(33, 214, 231, 0.1) inset !important;
+}
+
+body.admin-mode .admin-row-item {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 16px !important;
+  min-height: 86px !important;
+  background: #0b1020 !important;
+  border-color: #253052 !important;
+}
+
+body.admin-mode .admin-row-item > span {
+  display: grid !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+}
+
+body.admin-mode .admin-row-item > span strong,
+body.admin-mode .admin-row-item > span em {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+body.admin-mode .admin-row-item small {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 7px !important;
+  margin-top: 7px !important;
+}
+
+body.admin-mode .admin-row-item small i {
+  display: inline-flex !important;
+  align-items: center !important;
+  width: auto !important;
+  height: 24px !important;
+  margin: 0 !important;
+  border: 1px solid rgba(33, 214, 231, 0.45) !important;
+  background: rgba(33, 214, 231, 0.12) !important;
+  color: #7ee7ff !important;
+  border-radius: 999px !important;
+  padding: 0 9px !important;
+  font-style: normal !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+/* Final admin overview fill: use the full desktop canvas. */
+
+body.admin-mode .developer-admin-view {
+  padding: 10px !important;
+  overflow: hidden !important;
+}
+
+body.admin-mode .developer-admin-shell {
+  height: calc(100vh - 92px) !important;
+  min-height: 0 !important;
+  grid-template-columns: 220px minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  gap: 14px !important;
+}
+
+body.admin-mode .admin-subnav {
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+body.admin-mode .admin-grid {
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+body.admin-mode .admin-panel {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+body.admin-mode #adminOverviewPanel.active {
+  display: grid !important;
+  grid-template-rows: auto auto auto minmax(0, 1fr) !important;
+  gap: 12px !important;
+}
+
+body.admin-mode .admin-overview-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+}
+
+body.admin-mode .admin-overview-grid div {
+  min-height: 98px !important;
+}
+
+body.admin-mode .admin-chart-grid {
+  margin-top: 0 !important;
+}
+
+body.admin-mode .admin-overview-workbench {
+  display: grid !important;
+  grid-template-columns: 1.12fr 1fr 1fr !important;
+  gap: 12px !important;
+  margin-top: 0 !important;
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+body.admin-mode .admin-status-card {
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+body.admin-mode .admin-status-card .admin-online-list,
+body.admin-mode .admin-overview-feed,
+body.admin-mode .admin-public-entry {
+  min-height: 0 !important;
+  overflow: auto !important;
+  scrollbar-width: none !important;
+}
+
+body.admin-mode .admin-status-card .admin-online-list::-webkit-scrollbar,
+body.admin-mode .admin-overview-feed::-webkit-scrollbar,
+body.admin-mode .admin-public-entry::-webkit-scrollbar {
+  display: none !important;
+}
+
+.desktop-chrome {
+  display: none;
+}
+
+body.desktop-app {
+  --desktop-chrome-height: 36px;
+}
+
+body.desktop-app .desktop-chrome {
+  -webkit-app-region: drag;
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 10000;
+  height: var(--desktop-chrome-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(90deg, #10192f 0%, #0e2631 100%);
+  border-bottom: 1px solid rgba(126, 231, 255, 0.18);
+  color: #d8e6f7;
+  user-select: none;
+}
+
+body.desktop-app .desktop-chrome-drag {
+  min-width: 0;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+}
+
+body.desktop-app .desktop-chrome-controls button {
+  -webkit-app-region: no-drag;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: 0;
+}
+
+body.desktop-app .desktop-zoom-control {
+  -webkit-app-region: no-drag;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-right: 8px;
+  padding: 2px;
+  border: 1px solid rgba(126, 231, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(9, 15, 31, 0.72);
+}
+
+body.desktop-app .desktop-zoom-control button {
+  width: 24px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #aeeeff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+body.desktop-app .desktop-zoom-control button:hover {
+  background: rgba(33, 214, 231, 0.16);
+  color: #ffffff;
+}
+
+body.desktop-app .desktop-zoom-control span {
+  min-width: 38px;
+  color: #d8e6f7;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+body.desktop-app .desktop-chrome-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  overflow: hidden;
+  color: #edf6ff;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+body.desktop-app .desktop-chrome-mark {
+  width: 23px;
+  height: 23px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid rgba(126, 231, 255, 0.32);
+  border-radius: 7px;
+  background: linear-gradient(135deg, rgba(33, 214, 231, 0.22), rgba(47, 224, 152, 0.12));
+  color: #7ee7ff;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+body.desktop-app .desktop-chrome-controls button:hover {
+  background: rgba(126, 231, 255, 0.1);
+  color: #f8fcff;
+}
+
+body.desktop-app .desktop-chrome-controls {
+  -webkit-app-region: no-drag;
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+}
+
+body.desktop-app .desktop-chrome-controls button {
+  width: 46px;
+  display: grid;
+  place-items: center;
+  color: #e9f4ff;
+  font-size: 18px;
+}
+
+body:not(.runtime-environment-mode) .room-scene .agent-layer,
+body.desktop-app:not(.runtime-environment-mode) .room-scene .agent-layer {
+  z-index: 6 !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+body:not(.runtime-environment-mode) .room-scene .agent,
+body.desktop-app:not(.runtime-environment-mode) .room-scene .agent {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+body.desktop-app #desktopCloseBtn:hover {
+  background: #ff515f;
+  color: #ffffff;
+}
+
+body.desktop-app .app-shell {
+  height: calc(100vh - var(--desktop-chrome-height)) !important;
+  margin-top: var(--desktop-chrome-height) !important;
+}
+
+body.desktop-app .auth-shell {
+  top: var(--desktop-chrome-height) !important;
+  height: calc(100vh - var(--desktop-chrome-height)) !important;
+}
+
+body.desktop-app.platform-mode .main,
+body.desktop-app.open-source-mode .main,
+body.desktop-app.admin-mode .main {
+  height: calc(100vh - var(--desktop-chrome-height)) !important;
+  max-height: calc(100vh - var(--desktop-chrome-height)) !important;
+}

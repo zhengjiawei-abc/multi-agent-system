@@ -1,256 +1,69 @@
-# QuantumFlow 多智能体协作开发系统
+﻿# QuantumFlow
 
-> 一个把任务调度、Agent 自动编码、代码治理、公开协作、飞书 Bot 和桌面工作台揉在一起的多智能体开发系统。
+一个在本机运行的多 Agent 开发工作台。提交需求后，可以查看任务分工、生成的文件、评审意见和验证结果。前端使用原生 ES 模块，桌面端使用 Electron，服务端为 FastAPI + SQLite。
 
-![Python](https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-Realtime-009688?style=for-the-badge&logo=fastapi&logoColor=white)
-![Electron](https://img.shields.io/badge/Electron-Desktop-47848F?style=for-the-badge&logo=electron&logoColor=white)
-![WebSocket](https://img.shields.io/badge/WebSocket-Live%20Events-111827?style=for-the-badge)
-![SQLite](https://img.shields.io/badge/SQLite-Local%20State-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
-![Status](https://img.shields.io/badge/Status-Beta-orange?style=for-the-badge)
+> 这是共享本地工作区，不是多租户平台。不要将接口直接开放到公网。模型生成的代码和依赖可能执行本地命令，建议在隔离的开发环境中运行，不要挂载生产凭据。
 
-QuantumFlow 的目标不是再做一个普通聊天框，而是做一个“会组织开发过程”的桌面系统：用户把需求交给系统，Agent 团队拆分任务、编写代码、互相审查、采纳建议，并把过程以可视化方式实时呈现出来。
+## 快速启动（Windows PowerShell）
 
-当前版本已经跑通 MVP：桌面端、战情工作台、源文明/开源世界、Agent 审计、飞书 Bot 基础收发、项目房间、登录注册原型、任务队列、代码编辑区和 WebSocket 实时事件。
+需要 Python 3.11+、Node.js 和 npm。在项目根目录运行：
 
-## 核心亮点
-
-- **多 Agent 自动编码**：Frontend、Backend、Tester、Reviewer 等角色可按任务分工执行。
-- **实时战情工作台**：任务队列、事件流、Agent 状态、业务流和执行结果同步展示。
-- **源文明 + 开源世界**：融合 GitHub 风格仓库管理、议题、请求、审计、公开聊天与 Agent 协作。
-- **手动 / 自动编码切换**：可以从自动编码结果继续手动修改，也可以把请求交给 Agent 完成。
-- **飞书 Bot 接入**：支持手动发送飞书、接收飞书任务，并规划任务双向同步闭环。
-- **项目房间与邀请码**：为后续多人联机开发预留房间、成员、文件、代码和讨论空间。
-- **桌面端优先**：Electron 直接打开工作台，不依赖用户手动敲命令启动页面。
-- **本地优先，谨慎开源**：数据库、Webhook、Token、运行时产物默认不进入仓库。
-
-## 系统工作流
-
-```mermaid
-flowchart LR
-  A["飞书 / 手动输入 / 开源世界请求"] --> B["任务解析与入队"]
-  B --> C["Agent 调度器"]
-  C --> D["Frontend Agent"]
-  C --> E["Backend Agent"]
-  C --> F["Tester Agent"]
-  C --> G["Reviewer Agent"]
-  D --> H["代码候选结果"]
-  E --> H
-  F --> I["测试与校验"]
-  G --> J["审查与投票"]
-  I --> K["负责人汇总"]
-  J --> K
-  K --> L["可运行项目 / Git URL / 审计记录"]
-  L --> M["桌面端实时展示"]
-```
-
-## 项目结构
-
-```text
-D:\agent
-├─ Agent.py                         # 多智能体状态机与任务调度
-├─ Model.py                         # Agent 模型配置
-├─ LLM.py                           # Codex/OpenAI 兼容调用入口
-├─ RAG.py                           # 本地记忆与 RAG 雏形
-├─ connectors.py                    # 外部 App 消息归一化
-├─ connector_sender.py              # 飞书等外部发送逻辑
-├─ server.py                        # FastAPI + WebSocket 服务
-├─ storage.py                       # SQLite 本地持久化
-├─ patch_service.py                 # 代码补丁预览与应用安全边界
-├─ quantumflow-mvp/                 # 前端桌面工作台
-├─ desktop-electron/                # Electron 桌面端
-├─ scripts/                         # 辅助脚本
-├─ assets/                          # 图标与静态资源
-├─ docs/                            # 系统设计文档
-└─ requirements.txt                 # Python 依赖
-```
-
-## 快速开始
-
-安装 Python 依赖：
-
-```powershell
-pip install -r requirements.txt
-```
-
-启动后端服务：
-
-```powershell
-.\start_server.ps1
-```
-
-浏览器访问：
-
-```text
-http://127.0.0.1:8765
-```
-
-启动桌面端：
-
-```powershell
-.\start_desktop.ps1
-```
-
-如果已经安装桌面快捷方式，也可以直接双击桌面上的 QuantumFlow 图标启动。
-
-## Codex / OpenAI 配置
-
-所有 Agent 默认可以共用一套 Codex/OpenAI 配置：
-
-```powershell
-$env:CODEX_API_KEY="你的 key"
-$env:CODEX_BASE_URL="https://api.openai.com/v1"
-$env:CODEX_MODEL="gpt-5.1-codex-mini"
-```
-
-也可以按 Agent 单独覆盖：
-
-```powershell
-$env:QUANTUMFLOW_FRONTEND_API_KEY="..."
-$env:QUANTUMFLOW_BACKEND_API_KEY="..."
-$env:QUANTUMFLOW_TESTER_API_KEY="..."
-$env:QUANTUMFLOW_REVIEWER_API_KEY="..."
-```
-
-优先级：
-
-```text
-单个 Agent 环境变量 > CODEX_* 共享变量 > OPENAI_* 兼容变量
-```
-
-## 飞书 Bot 配置
-
-复制示例配置：
-
-```powershell
-copy connector.config.example.json connector.config.json
-```
-
-然后把 `connector.config.json` 里的 webhook 替换为自己的飞书机器人地址。
-
-注意：`connector.config.json` 已被 `.gitignore` 忽略，不会提交到 GitHub。
-
-## API 摘要
-
-```text
-GET  /api/snapshot                 当前 Agent / Task / Event 快照
-GET  /api/history                  最近运行快照
-POST /api/tasks                    创建任务
-POST /api/integrations/inbound     通用外部消息入口
-POST /api/integrations/feishu/callback
-                                   飞书消息事件回调
-POST /api/dispatch-next            分发下一步任务
-POST /api/reset                    重置运行时
-POST /api/patch/preview            生成候选补丁并校验
-POST /api/patch/apply              应用安全补丁
-WS   /ws                           推送实时状态
-```
-
-## 设计文档
-
-系统设计文档位于：
-
-```text
-docs/QuantumFlow_System_Design_Document.docx
-```
-
-这份文档用于沉淀 QuantumFlow 的初始架构、模块边界、Connector 规划、多 Agent 调度设想和后续产品路线。
-
-## 开发路线图
-
-### P0：闭环验证
-
-- Review 采纳记录落盘
-- 飞书消息与任务双向同步
-- 任务执行日志持久化
-- Agent 写出的代码可运行、可审查、可回滚
-
-### P1：协作能力
-
-- 项目房间、邀请码、开发者加入项目
-- 实时在线状态与成员权限
-- 开源世界公开聊天
-- 手动编码补全与 Agent 辅助修改
-
-### P2：Connector 扩展
-
-- 企业微信 / 微信客服
-- 抖音客服消息
-- 统一 Connector 接口：`receive_message`、`send_message`、`parse_command`
-
-### P3：规模化与上线前验证
-
-- 多团队 / 多项目隔离
-- Prometheus + Grafana 可观测性
-- k6 压测
-- GitHub Actions 自动验证
-
-## 当前状态
-
-QuantumFlow 目前是 **Beta / 本地协作开发版**，适合继续开发、演示和小范围联机测试。
-
-还不建议直接作为生产系统上线，因为以下能力仍在完善：
-
-- 真实多用户权限隔离
-- 生产级 Connector 验签与加密
-- Agent 生成代码的沙箱执行与质量门禁
-- 公网联机安全策略
-- 完整审计、回滚与压测链路
-
-## 安全说明
-
-以下内容不会提交到仓库：
-
-- `connector.config.json`
-- `.env` / `.env.*`
-- `quantumflow.db`
-- `desktop-electron/node_modules/`
-- `generated_repos/`
-- `patches/`
-- ZeroTier / 防火墙 / 隧道运行结果文件
-
-如果你要二次开发，请优先使用环境变量和示例配置文件，不要把 webhook、token、数据库和本地缓存直接提交到公开仓库。
-
-## 一句话
-
-QuantumFlow 想做的是一个能看见、能协作、能自动写代码、也能被人类接管的多智能体开发世界。
-
-## 命令行启动
-
-QuantumFlow 支持像 OpenClaw 一样从 CMD 或 PowerShell 启动。
-
-CMD：
-
-```cmd
-qflow desktop
-qflow server
-qflow platform
-qflow admin
-qflow status
-qflow stop
-```
-
-PowerShell：
-
-```powershell
+~~~powershell
+python -m venv .venv-qflow
+.\.venv-qflow\Scripts\python.exe -m pip install -r requirements.txt
+npm.cmd ci --prefix desktop-electron
 .\qflow.ps1 desktop
-.\qflow.ps1 server
-.\qflow.ps1 platform
-.\qflow.ps1 admin
-.\qflow.ps1 status
-.\qflow.ps1 stop
-```
+~~~
 
-默认推荐：
+只用浏览器时，运行 `.\qflow.ps1 server` 后打开 `http://127.0.0.1:8765/login`。桌面和浏览器共用同一个后端。更新后先关闭旧进程，再重新安装依赖并启动。
 
-```cmd
-qflow desktop
-```
+## 选择登录方式
 
-这个命令会自动准备 Python 虚拟环境、启动 FastAPI 服务，并打开桌面/浏览器工作台。
+| 入口 | 适用场景 | 说明 |
+| --- | --- | --- |
+| 使用 API Key 继续 | 直接试用模型开发 | 仅本机。向选定服务发送一次简短的验证请求，可能计费。通过后获得最长 8 小时的临时任务权限，不会登录已有用户，也不能代替协作房间的成员身份。 |
+| 使用 Google 账号继续 | 需要固定身份 | 在系统浏览器授权，将一次性确认码输入工作台。Google 身份不包含模型额度。 |
+| 使用本地账号登录或注册 | 本地开发与测试 | 验证码由开发服务直接返回，不代表真实邮箱或短信验证。 |
 
-更多适用场景见：
+### 接入模型
 
-```text
-docs/project-scenarios.md
-```
+选择 OpenAI 官方、Google Gemini 官方兼容接口，或填写自定义 HTTPS Base URL。输入该服务提供的模型 ID 和对应的 API Key。入口使用 **Chat Completions** 协议，自动在 Base URL 后追加 `/chat/completions`，不支持只提供 Responses 或原生 Messages 的端点。
+
+- 在个人资料 → 配置模型链路中可以添加、切换或移除多个连接。切换只影响之后提交的开发任务；已有任务沿用入队时的配置。
+- 只使用你信任的服务。任务需求、必要的上下文和代码会发送到所选地址。验证通过只表示该端点返回了可用结果，不保证第三方服务商身份或产物质量。
+- 界面输入的 Key 仅在窗口和后端任务内存中使用。刷新或退出会清除窗口配置，已提交的任务仍可运行到结束。不要把凭据写进需求、评审规则、仓库或截图。
+- Google / 本地账号也可使用服务端默认配置。按需在启动进程的环境中配置 `OPENAI_API_KEY`、`CODEX_MODEL`；只有确实要使用兼容服务时才配置配套的 `OPENAI_BASE_URL`。不要混用不同来源的地址和密钥。服务端辅助工具仍使用服务端配置。读取本机 CC Switch 配置默认关闭，需显式设置 `QF_USE_CC_SWITCH=1`。
+- 不调用模型的界面演示可在启动前设置 `$env:QF_DISABLE_LLM="1"`（任务生成使用模板；不要选择会请求模型验证的 Key 登录）。
+
+### 配置 Google 登录（可选）
+
+1. 创建 Google OAuth **Web 应用**客户端，注册精确回调地址 `http://127.0.0.1:8765/api/auth/google/callback`。测试状态下给需要使用的账号授权。
+2. 在本机服务端进程设置 `QF_GOOGLE_CLIENT_ID` 和 `QF_GOOGLE_CLIENT_SECRET`。使用其他端口时，同时修改已注册回调和 `QF_GOOGLE_REDIRECT_URI`。不要把客户端密钥写进前端或提交到 Git。
+3. 重启单进程服务，在系统浏览器完成授权。五分钟内完成授权，两分钟内输入确认码，错误或过期后需重新开始。使用 Google 验证后的主体标识创建独立身份，不按邮箱合并账号。
+
+## 从需求到交付
+
+试着提交：**开发一个订单管理页面，支持新增、按状态筛选和取消订单。已取消的订单不能再次取消。请覆盖刷新后数据保留和重复取消两个场景。**
+
+1. 在代码审查者的设置中选用或新增业务规范，例如「金额必须使用整数分」「订单状态变更必须记录时间」。规范按用户保存在当前浏览器，入队时锁定版本。
+2. 主控规划任务，前端与后端并行实现，测试角色补充接口与界面用例。各角色使用有限轮次的候选方案比较和执行反馈，不是无限循环。
+3. 仅代码审查者作出评审结论。查看每条规则的证据、运行验证结果及返工记录。代码区用于只读检查。
+4. 在交付区查看生成项目、验证记录和可用的下载项。模型失败、模板回退或测试未通过不等于完成；请核对实际运行结果再使用。
+
+## 开发与测试
+
+~~~powershell
+$env:QF_ELECTRON_BIN = (Resolve-Path .\desktop-electron\node_modules\electron\dist\electron.exe).Path
+.\.venv-qflow\Scripts\python.exe -m pytest -q -rs
+node --test tests/trace.test.mjs
+~~~
+
+测试请使用独立工作副本。视觉能力依赖可选，未安装时相应测试会跳过。授权和模型接口的模拟测试不等同于线上服务验证。
+
+| 路径 | 职责 |
+| --- | --- |
+| `server.py`、`qflow_app/api/` | 服务入口、任务、账号和授权 |
+| `qflow_app/team.py`、`decisions.py`、`review_policy.py` | 角色协作、决策和审查规范 |
+| `qflow_app/connections.py`、`LLM.py`、`Model.py` | 任务连接与服务端模型配置 |
+| `qflow_app/projects/`、`quantumflow_core/` | 项目生成、运行和验证 |
+| `quantumflow-mvp/`、`desktop-electron/` | 浏览器界面与桌面容器 |

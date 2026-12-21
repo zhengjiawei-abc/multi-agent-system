@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require("electron");
+const { app, BrowserWindow, ipcMain, dialog } = require("electron");
 const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const http = require("node:http");
@@ -62,13 +62,17 @@ function waitForServer(url, timeoutMs = 8000) {
 function startServer() {
   const config = readDesktopConfig();
   const port = config.port || 8765;
-  const bindHost = config.bindHost || "0.0.0.0";
-  const python = path.join(ROOT, ".venv", "Scripts", "python.exe");
+  const bindHost = config.bindHost || "127.0.0.1";
+  const python = [".venv-qflow", ".venv"]
+    .map((name) => path.join(ROOT, name, "Scripts", "python.exe"))
+    .find((file) => fs.existsSync(file));
+  if (!python) return;
   serverProcess = spawn(python, ["-m", "uvicorn", "server:app", "--host", bindHost, "--port", String(port)], {
     cwd: ROOT,
     windowsHide: true,
     stdio: "ignore",
   });
+  serverProcess.on("error", () => { serverProcess = null; });
 }
 
 function createWindow() {
@@ -111,6 +115,14 @@ function createWindow() {
     win.webContents.send("zoom:changed", factor);
   });
 
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    const target = new URL(url);
+    if (target.origin === "https://accounts.google.com" && target.pathname === "/o/oauth2/v2/auth") {
+      require("electron").shell.openExternal(url).catch(() => {});
+      return { action: "deny" };
+    }
+    return { action: target.origin === "http://127.0.0.1:" + port ? "allow" : "deny" };
+  });
   win.loadURL(`http://127.0.0.1:${port}/war-room?desktop=1`);
 }
 
@@ -143,7 +155,12 @@ app.whenReady().then(async () => {
   const port = config.port || 8765;
   const alive = await waitForServer(`http://127.0.0.1:${port}/api/app-version`, 1200);
   if (!alive) startServer();
-  await waitForServer(`http://127.0.0.1:${port}/api/app-version`, 9000);
+  if (!alive && !(await waitForServer("http://127.0.0.1:" + port + "/api/app-version", 15000))) {
+    dialog.showErrorBox("QuantumFlow", "服务未能启动。请通过 start_desktop.bat 检查 Python 环境及端口。");
+    if (serverProcess) serverProcess.kill();
+    app.quit();
+    return;
+  }
   createWindow();
 });
 

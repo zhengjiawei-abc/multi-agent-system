@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from typing import Any
 
 from langchain.chat_models import init_chat_model
@@ -31,8 +30,8 @@ def active_codex_provider_summary() -> dict[str, str | bool | None]:
     return {
         "model": profile.model,
         "provider_kind": profile.provider,
-        "provider": config.name if config else "environment",
-        "base_url": resolve_provider_base_url(profile.provider, "master"),
+        "provider": "local" if config else "environment",
+        "base_url": None,
         "has_api_key": bool(resolve_provider_key(profile.provider, "master")),
     }
 
@@ -53,15 +52,9 @@ def build_chat_model(profile: ModelProfile, agent_id: str | None = None) -> Any:
             base_url=resolve_provider_base_url("deepseek", agent_id) or "https://api.deepseek.com",
             temperature=profile.temperature,
             max_tokens=profile.max_tokens,
+            timeout=90,
+            max_retries=0,
         )
-
-    if profile.provider == "openai" and provider_key:
-        os.environ["OPENAI_API_KEY"] = provider_key
-        os.environ["CODEX_API_KEY"] = provider_key
-        base_url = resolve_provider_base_url("openai", agent_id)
-        if base_url:
-            os.environ["OPENAI_BASE_URL"] = base_url
-            os.environ["OPENAI_API_BASE"] = base_url
 
     model_id = profile.model
     kwargs = {
@@ -69,6 +62,12 @@ def build_chat_model(profile: ModelProfile, agent_id: str | None = None) -> Any:
         "max_tokens": profile.max_tokens,
     }
     if profile.provider == "openai":
+        # Never overwrite process-wide settings shared with concurrent agents.
+        # Orchestrator owns the retry budget.
+        kwargs.update(api_key=provider_key, timeout=90, max_retries=0)
+        base_url = resolve_provider_base_url("openai", agent_id)
+        if base_url:
+            kwargs["base_url"] = base_url
         model_id = f"openai:{profile.model}"
     else:
         kwargs["model_provider"] = profile.provider
@@ -77,9 +76,15 @@ def build_chat_model(profile: ModelProfile, agent_id: str | None = None) -> Any:
 
 
 def invoke_agent(agent_id: str, prompt: str) -> str:
+    from qflow_app.connections import current_connection
+    connection = current_connection.get()
+    if connection:
+        return connection.complete(prompt)
     profile = profile_for_agent(agent_id)
     model = build_chat_model(profile, agent_id)
     response = model.invoke(prompt)
+    if (getattr(response, "response_metadata", None) or {}).get("finish_reason") == "length":
+        raise ValueError("incomplete output: token limit reached")
     return getattr(response, "content", str(response))
 
 

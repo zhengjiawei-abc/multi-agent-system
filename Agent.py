@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
+from uuid import uuid4
 from typing import Dict, Iterable, List, Optional
 
 
@@ -31,6 +32,9 @@ class Agent:
     y: int
     status: AgentStatus = AgentStatus.IDLE
     current_task_id: Optional[str] = None
+    activity: str = ""
+    artifact_id: Optional[int] = None
+    peer_feedback: Optional[Dict[str, str]] = None
 
     def to_dict(self) -> dict:
         return {
@@ -42,6 +46,9 @@ class Agent:
             "y": self.y,
             "status": self.status.value,
             "current_task_id": self.current_task_id,
+            "activity": self.activity,
+            "artifact_id": self.artifact_id,
+            "peer_feedback": self.peer_feedback,
         }
 
 
@@ -58,6 +65,10 @@ class Task:
     sender_id: Optional[str] = None
     created_at: datetime = field(default_factory=datetime.now)
 
+    connection: object | None = field(default=None, repr=False, compare=False)
+    review_policy: object | None = field(default=None, repr=False)
+    timeline: list[dict] = field(default_factory=list, repr=False)
+
     def to_dict(self) -> dict:
         return {
             "id": self.id,
@@ -69,6 +80,8 @@ class Task:
             "source": self.source,
             "conversation_id": self.conversation_id,
             "sender_id": self.sender_id,
+            "review_profile": ({"name": self.review_policy.name, "version": self.review_policy.version}
+                               if self.review_policy else None),
             "created_at": self.created_at.isoformat(timespec="seconds"),
         }
 
@@ -98,7 +111,6 @@ class QuantumFlowRuntime:
         self.events: List[AgentEvent] = []
         self.completed_total = 0
         self.archived_tasks: List[Task] = []
-        self._task_sequence = len(self.tasks)
 
     def add_task(
         self,
@@ -112,9 +124,8 @@ class QuantumFlowRuntime:
     ) -> Task:
         if owner_id not in self.agents:
             raise ValueError(f"Unknown agent id: {owner_id}")
-        self._task_sequence += 1
         task = Task(
-            f"task-{self._task_sequence:03d}",
+            f"task-{uuid4().hex[:16]}",
             title,
             owner_id,
             station_x,
@@ -130,10 +141,17 @@ class QuantumFlowRuntime:
     def dispatch_next(self) -> Optional[Task]:
         task = next((item for item in self.tasks.values() if item.status == TaskStatus.PENDING), None)
         if not task:
-            self.record("system", "master", "全部任务已完成，等待新的用户目标。")
+            if any(item.status == TaskStatus.BLOCKED for item in self.tasks.values()):
+                self.record("system", "master", "暂无待调度任务，仍有阻塞任务需要处理。")
+            else:
+                self.record("system", "master", "全部任务已完成，等待新的用户目标。")
             return None
 
         agent = self.agents[task.owner_id]
+        for member in self.agents.values():
+            member.activity = ""
+            member.peer_feedback = None
+            member.artifact_id = None
         task.status = TaskStatus.ACTIVE
         agent.status = AgentStatus.WALKING
         agent.current_task_id = task.id
@@ -170,8 +188,8 @@ class QuantumFlowRuntime:
         self.completed_total += 1
         self.archived_tasks.append(task)
         self.archived_tasks = self.archived_tasks[-30:]
-        del self.tasks[task_id]
         self.record("task_archived", "master", f"已清理运行队列：{task.title}", task.id)
+        del self.tasks[task_id]
         return task
 
     def clear_tasks(self) -> int:
@@ -180,11 +198,28 @@ class QuantumFlowRuntime:
         for agent in self.agents.values():
             agent.status = AgentStatus.IDLE
             agent.current_task_id = None
+            agent.activity = ""
+            agent.peer_feedback = None
+            agent.artifact_id = None
         self.record("tasks_cleared", "master", f"已清空任务队列：{cleared} 条")
         return cleared
 
-    def record(self, event_type: str, agent_id: str, message: str, task_id: Optional[str] = None) -> None:
-        self.events.append(AgentEvent(event_type, agent_id, message, task_id))
+    def record(
+        self, event_type: str, agent_id: str, message: str,
+        task_id: Optional[str] = None, *, inputs: Optional[list] = None, output: Optional[dict] = None,
+    ) -> None:
+        event = AgentEvent(event_type, agent_id, message, task_id)
+        self.events.append(event)
+        del self.events[:-200]
+        if task_id and task_id in self.tasks:
+            timeline = self.tasks[task_id].timeline
+            item = event.to_dict()
+            if inputs is not None:
+                item["inputs"] = inputs
+            if output is not None:
+                item["output"] = output
+            timeline.append(item)
+            del timeline[:-100]
 
     def snapshot(self) -> dict:
         pending = sum(1 for task in self.tasks.values() if task.status == TaskStatus.PENDING)
@@ -194,6 +229,11 @@ class QuantumFlowRuntime:
             "agents": [agent.to_dict() for agent in self.agents.values()],
             "tasks": [task.to_dict() for task in self.tasks.values()],
             "events": [event.to_dict() for event in self.events[-50:]],
+            "traces": {
+                task.id: list(task.timeline)
+                for task in [*self.tasks.values(), *self.archived_tasks[-5:]]
+                if task.status != TaskStatus.PENDING
+            },
             "queue": {
                 "pending": pending,
                 "active": active,

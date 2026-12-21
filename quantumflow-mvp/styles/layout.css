@@ -1,0 +1,1063 @@
+/* War-room desktop density pass: keep the command center readable on one screen. */
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .app-shell {
+  grid-template-columns: clamp(236px, 14vw, 270px) minmax(0, 1fr) !important;
+  min-width: 0 !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .sidebar {
+  padding: 14px 12px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .brand {
+  gap: 10px !important;
+  margin-bottom: 18px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .brand-mark {
+  width: 36px !important;
+  height: 36px !important;
+  font-size: 16px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .brand-title {
+  font-size: 16px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .brand-subtitle {
+  font-size: 12px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .team-card {
+  padding: 11px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .team-card strong {
+  font-size: 14px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .task-form {
+  grid-template-columns: minmax(0, 1fr) 64px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .main {
+  grid-template-rows: 68px 66px minmax(0, 1fr) !important;
+  min-width: 0 !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .topbar {
+  padding: 0 16px !important;
+  gap: 14px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .topbar h1 {
+  font-size: clamp(24px, 2vw, 32px) !important;
+  line-height: 1.05 !important;
+  white-space: nowrap !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .project-kicker {
+  margin-bottom: 3px !important;
+  font-size: 11px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .top-actions {
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  min-width: max-content !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .tab-button,
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .primary-button,
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .icon-button {
+  height: 34px !important;
+  border-radius: 7px !important;
+  font-size: 13px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .tab-button,
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .primary-button {
+  padding: 0 12px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .agent-strip {
+  gap: 10px !important;
+  padding: 9px 16px !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .agent-strip::-webkit-scrollbar {
+  display: none !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .agent-chip {
+  min-width: clamp(190px, 18vw, 250px) !important;
+  padding: 8px 10px !important;
+  border-radius: 7px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .chip-avatar {
+  width: 28px !important;
+  height: 28px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .chip-text strong {
+  font-size: 12px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .chip-text span {
+  font-size: 11px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .workspace {
+  grid-template-rows: 72px auto minmax(0, 1fr) !important;
+  min-height: 0 !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .metrics {
+  gap: 12px !important;
+  padding: 10px 16px 8px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .metric {
+  padding: 9px 14px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .business-flow {
+  margin: 0 16px 8px !important;
+  grid-template-columns: minmax(220px, 0.28fr) minmax(0, 1fr) !important;
+  gap: 12px !important;
+  padding: 10px 12px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .flow-title strong {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .flow-steps {
+  grid-template-columns: repeat(5, minmax(110px, 1fr)) !important;
+  gap: 8px !important;
+  overflow: hidden !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .flow-steps i {
+  display: none !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .flow-step {
+  min-height: 62px !important;
+  padding: 8px 9px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .flow-step strong {
+  font-size: 13px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .flow-step span {
+  font-size: 11px !important;
+  line-height: 1.28 !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .room-wrap {
+  padding: 0 16px 14px !important;
+  min-height: 0 !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .room-toolbar {
+  height: 34px !important;
+  padding: 0 12px !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .room {
+  height: calc(100% - 34px) !important;
+  min-height: 0 !important;
+}
+
+body:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .bottom-panel {
+  display: none !important;
+}
+
+/* Desktop free-scroll pass: every product page can breathe instead of being forced into one screen. */
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+}
+
+body.desktop-app {
+  overflow: hidden !important;
+}
+
+body.desktop-app .app-shell {
+  height: calc(100vh - var(--desktop-chrome-height)) !important;
+  max-height: calc(100vh - var(--desktop-chrome-height)) !important;
+  margin-top: var(--desktop-chrome-height) !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app .main {
+  min-height: 0 !important;
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
+}
+
+body.desktop-app .sidebar {
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+body.desktop-app .view-panel.active,
+body.desktop-app .workspace.active,
+body.desktop-app .community-view.active,
+body.desktop-app .open-source-world-view.active,
+body.desktop-app .developer-admin-view.active,
+body.desktop-app .profile-view.active,
+body.desktop-app .project-room-view.active {
+  min-height: max-content !important;
+  overflow: visible !important;
+}
+
+body.desktop-app.platform-mode .main,
+body.desktop-app.open-source-mode .main,
+body.desktop-app.admin-mode .main,
+body.desktop-app.profile-mode .main,
+body.desktop-app.project-room-mode .main {
+  height: calc(100vh - var(--desktop-chrome-height)) !important;
+  max-height: calc(100vh - var(--desktop-chrome-height)) !important;
+  overflow: auto !important;
+}
+
+body.desktop-app.platform-mode .app-shell,
+body.desktop-app.platform-mode .main,
+body.desktop-app.platform-mode .community-view.active,
+body.desktop-app.platform-mode .open-world,
+body.desktop-app.platform-mode .qf-main {
+  min-height: 0 !important;
+}
+
+body.desktop-app.platform-mode .community-view.active {
+  height: calc(100vh - var(--desktop-chrome-height)) !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .open-world {
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-main {
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .app-shell {
+  grid-template-columns: clamp(220px, 13vw, 250px) minmax(980px, 1fr) !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .main {
+  grid-template-rows: 64px 62px minmax(720px, max-content) !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .topbar h1 {
+  font-size: clamp(22px, 1.6vw, 28px) !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .workspace {
+  grid-template-rows: auto auto minmax(640px, 1fr) !important;
+  min-height: max-content !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .metrics {
+  padding: 8px 14px !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .business-flow {
+  margin: 0 14px 10px !important;
+  grid-template-columns: minmax(190px, 240px) minmax(650px, 1fr) !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .flow-steps {
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .flow-steps::-webkit-scrollbar {
+  display: none !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .room-wrap {
+  min-height: 640px !important;
+  overflow: auto !important;
+  padding: 0 14px 16px !important;
+  overscroll-behavior: contain;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .room {
+  min-width: 1280px !important;
+  min-height: 660px !important;
+  height: 660px !important;
+}
+
+body.desktop-app.open-source-mode .open-source-world-view.active,
+body.desktop-app.admin-mode .developer-admin-view.active,
+body.desktop-app.profile-mode .profile-view.active,
+body.desktop-app.project-room-mode .project-room-view.active,
+body.desktop-app.platform-mode .community-view.active {
+  padding-bottom: 36px !important;
+}
+
+body.desktop-app .qf-main,
+body.desktop-app .osw-shell,
+body.desktop-app .developer-admin-shell,
+body.desktop-app .profile-shell,
+body.desktop-app .project-room-shell {
+  min-height: max-content !important;
+  overflow: visible !important;
+}
+
+body.desktop-app .main::-webkit-scrollbar,
+body.desktop-app .sidebar::-webkit-scrollbar,
+body.desktop-app .room-wrap::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+body.desktop-app .main::-webkit-scrollbar-track,
+body.desktop-app .sidebar::-webkit-scrollbar-track,
+body.desktop-app .room-wrap::-webkit-scrollbar-track {
+  background: rgba(10, 15, 30, 0.8);
+}
+
+body.desktop-app .main::-webkit-scrollbar-thumb,
+body.desktop-app .sidebar::-webkit-scrollbar-thumb,
+body.desktop-app .room-wrap::-webkit-scrollbar-thumb {
+  border: 2px solid rgba(10, 15, 30, 0.8);
+  border-radius: 999px;
+  background: rgba(126, 231, 255, 0.34);
+}
+
+/* Scaled office scene: the war-room canvas should feel like a map, not a giant page. */
+
+body.desktop-app .room {
+  overflow: auto !important;
+  background: #0e1120 !important;
+}
+
+body.desktop-app .room-stage {
+  --room-scene-scale: 0.9;
+  width: calc(1680px * var(--room-scene-scale));
+  height: calc(660px * var(--room-scene-scale));
+  min-width: calc(1680px * var(--room-scene-scale));
+  min-height: calc(660px * var(--room-scene-scale));
+  position: relative;
+  margin: 0;
+}
+
+body.desktop-app .room-scene {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1680px;
+  height: 660px;
+  overflow: hidden;
+  transform: scale(var(--room-scene-scale));
+  transform-origin: top left;
+  border-radius: 0 0 8px 8px;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0) 48%),
+    linear-gradient(180deg, #eee9dd 0 27%, #d7d1c3 27% 29%, #ece6da 29% 100%);
+}
+
+body.desktop-app .room-scene::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 230px;
+  background-image:
+    linear-gradient(180deg, rgba(236, 230, 218, 0), rgba(236, 230, 218, 0.94) 18%),
+    linear-gradient(rgba(75, 66, 56, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(75, 66, 56, 0.1) 1px, transparent 1px);
+  background-size: 100% 100%, 54px 54px, 54px 54px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+body.desktop-app .room-scene > * {
+  z-index: 1;
+}
+
+body:not(.runtime-environment-mode) .room-scene > .agent-quick-panel.active,
+body.desktop-app:not(.runtime-environment-mode) .room-scene > .agent-quick-panel.active {
+  z-index: 10060 !important;
+  pointer-events: auto !important;
+}
+
+body:not(.runtime-environment-mode) .room-scene > .agent-quick-panel.active .agent-quick-actions,
+body.desktop-app:not(.runtime-environment-mode) .room-scene > .agent-quick-panel.active .agent-quick-actions {
+  position: relative;
+  z-index: 2;
+}
+
+body.agent-quick-open:not(.runtime-environment-mode) .room-scene .agent-layer,
+body.desktop-app.agent-quick-open:not(.runtime-environment-mode) .room-scene .agent-layer {
+  pointer-events: none !important;
+}
+
+body.agent-quick-open:not(.runtime-environment-mode) .room-scene > .agent-quick-panel,
+body.desktop-app.agent-quick-open:not(.runtime-environment-mode) .room-scene > .agent-quick-panel,
+body.agent-quick-open:not(.runtime-environment-mode) .room-scene > .agent-quick-panel *,
+body.desktop-app.agent-quick-open:not(.runtime-environment-mode) .room-scene > .agent-quick-panel * {
+  pointer-events: auto !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .room-wrap {
+  min-height: 480px !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .room {
+  min-width: 0 !important;
+  min-height: 620px !important;
+  height: 620px !important;
+}
+
+body.desktop-app .room-toolbar span::after {
+  content: " · 自动适配";
+  color: #21d6e7;
+  font-weight: 800;
+}
+
+/* Source Civilization code workbench: complete the editor and keep Agent console visible. */
+
+body.desktop-app.platform-mode .qf-code {
+  min-height: 720px !important;
+  height: calc(100vh - var(--desktop-chrome-height) - 126px) !important;
+  max-height: none !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px) !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-code .code-layout {
+  min-height: 0 !important;
+  height: 100% !important;
+  display: grid !important;
+  grid-template-columns: 190px minmax(0, 1fr) !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-code .file-tree,
+body.desktop-app.platform-mode .qf-code .file-viewer,
+body.desktop-app.platform-mode .qf-code .code-review-comments {
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-code .file-viewer {
+  display: grid !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+}
+
+body.desktop-app.platform-mode .qf-code .file-viewer pre,
+body.desktop-app.platform-mode .qf-code #repoCodeView,
+body.desktop-app.platform-mode .qf-code .manual-code-editor {
+  min-height: 0 !important;
+  height: 100% !important;
+  max-height: none !important;
+  overflow: auto !important;
+}
+
+body.desktop-app.platform-mode .auto-code-panel.active {
+  position: absolute !important;
+  inset: 68px 18px 18px auto !important;
+  z-index: 8 !important;
+  width: min(760px, calc(100% - 36px)) !important;
+  display: grid !important;
+  grid-template-rows: auto auto auto auto auto minmax(92px, auto) !important;
+  gap: 10px !important;
+  max-height: none !important;
+  overflow: auto !important;
+  padding: 12px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-hero {
+  min-height: 130px !important;
+  padding: 14px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-points {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+body.desktop-app.platform-mode .auto-agent-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+body.desktop-app.platform-mode .auto-agent-grid button {
+  min-height: 74px !important;
+  padding: 10px 10px 10px 48px !important;
+}
+
+body.desktop-app.platform-mode .auto-agent-grid i {
+  width: 30px !important;
+  height: 30px !important;
+  border-radius: 7px !important;
+  font-size: 11px !important;
+}
+
+body.desktop-app.platform-mode .auto-agent-grid strong {
+  font-size: 13px !important;
+}
+
+body.desktop-app.platform-mode .auto-agent-grid span {
+  margin-top: 5px !important;
+  font-size: 11px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-form {
+  grid-template-columns: minmax(0, 1fr) 150px !important;
+  align-items: stretch !important;
+}
+
+body.desktop-app.platform-mode .auto-code-form textarea {
+  height: 82px !important;
+}
+
+body.desktop-app.platform-mode .auto-code-form button {
+  height: auto !important;
+}
+
+body.desktop-app.platform-mode .code-review-comments {
+  grid-template-rows: auto auto minmax(0, 1fr) auto !important;
+}
+
+body.desktop-app.platform-mode .code-review-comments .live-comments {
+  min-height: 0 !important;
+  max-height: none !important;
+  overflow: auto !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .code-layout {
+  grid-column: 1 / -1 !important;
+  grid-template-columns: 180px minmax(0, 1fr) !important;
+  border-right: 0 !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .code-review-comments {
+  display: none !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .file-viewer pre,
+body.desktop-app.manual-coding-mode.platform-mode .qf-code #repoCodeView,
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .manual-code-editor {
+  width: 100% !important;
+  padding-right: 18px !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .manual-code-editor.active {
+  display: block !important;
+}
+
+/* Final fill fixes: remove leftover gutters from war-room, source pages, and open-source world. */
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .main {
+  grid-template-rows: 64px 62px minmax(0, 1fr) !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .workspace {
+  grid-template-rows: auto auto minmax(0, auto) !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .room-wrap {
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .room {
+  --room-scene-scale: 0.9;
+  height: calc(660px * var(--room-scene-scale)) !important;
+  min-height: calc(660px * var(--room-scene-scale)) !important;
+  max-height: calc(660px * var(--room-scene-scale)) !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app:not(.platform-mode):not(.open-source-mode):not(.admin-mode):not(.profile-mode):not(.project-room-mode) .room-stage {
+  width: 100% !important;
+  min-width: 100% !important;
+}
+
+body.desktop-app.platform-mode .community-view.active,
+body.desktop-app.open-source-mode .open-source-world-view.active,
+body.desktop-app.admin-mode .developer-admin-view.active,
+body.desktop-app.profile-mode .profile-view.active,
+body.desktop-app.project-room-mode .project-room-view.active {
+  height: calc(100vh - var(--desktop-chrome-height)) !important;
+  min-height: 0 !important;
+  padding-bottom: 0 !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .open-world,
+body.desktop-app.open-source-mode .osw-shell,
+body.desktop-app.admin-mode .developer-admin-shell,
+body.desktop-app.profile-mode .profile-shell,
+body.desktop-app.project-room-mode .project-room-shell {
+  height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.platform-mode .qf-main,
+body.desktop-app.open-source-mode .osw-main,
+body.desktop-app.open-source-mode .osw-sidebar,
+body.desktop-app.admin-mode .admin-panel,
+body.desktop-app.profile-mode .profile-main,
+body.desktop-app.project-room-mode .project-room-main {
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: auto !important;
+}
+
+body.desktop-app.platform-mode .qf-code {
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+
+body.desktop-app.platform-mode .qf-main > .open-world-content-panel.active {
+  min-height: 0 !important;
+  height: 100% !important;
+}
+
+body.desktop-app.platform-mode .qf-code .code-layout,
+body.desktop-app.platform-mode .qf-code .file-viewer,
+body.desktop-app.platform-mode .qf-code .code-review-comments,
+body.desktop-app.manual-coding-mode.platform-mode .manual-code-editor.active {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+body.desktop-app .agent-chip,
+body.desktop-app .agent-chip strong,
+body.desktop-app .agent-chip span {
+  color: #edf3ff !important;
+}
+
+body.desktop-app .agent-chip span {
+  opacity: 0.86;
+}
+
+body.desktop-app.platform-mode .code-review-comments,
+body.desktop-app.platform-mode .code-review-comments .live-comments {
+  scrollbar-width: none !important;
+}
+
+body.desktop-app.platform-mode .code-review-comments::-webkit-scrollbar,
+body.desktop-app.platform-mode .code-review-comments .live-comments::-webkit-scrollbar {
+  display: none !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code,
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .code-layout,
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .file-viewer {
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .file-viewer {
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  position: relative !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .manual-code-editor.active {
+  position: absolute !important;
+  inset: 44px 0 0 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  width: 100% !important;
+  display: block !important;
+  overflow: auto !important;
+  scrollbar-width: none !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .manual-code-editor.active::-webkit-scrollbar {
+  display: none !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode #repoCodeView {
+  display: none !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-main {
+  display: block !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code {
+  height: calc(100vh - var(--desktop-chrome-height) - 64px) !important;
+  min-height: calc(100vh - var(--desktop-chrome-height) - 64px) !important;
+  max-height: calc(100vh - var(--desktop-chrome-height) - 64px) !important;
+  display: grid !important;
+  grid-template-rows: 58px minmax(0, 1fr) !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .code-layout {
+  height: 100% !important;
+  min-height: 0 !important;
+  grid-template-columns: 170px minmax(0, 1fr) !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .file-viewer {
+  height: 100% !important;
+  min-height: 0 !important;
+  display: grid !important;
+  grid-template-rows: 44px minmax(0, 1fr) !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .manual-code-editor.active {
+  position: static !important;
+  inset: auto !important;
+  height: 100% !important;
+  min-height: 100% !important;
+}
+
+/* Manual coding uses the exact same workbench geometry as auto coding. */
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px) !important;
+  grid-template-rows: auto minmax(0, 1fr) !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .code-layout {
+  grid-column: 1 !important;
+  grid-row: 2 !important;
+  display: grid !important;
+  grid-template-columns: 190px minmax(0, 1fr) !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  border-right: 1px solid #2a3150 !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .code-review-comments {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  display: grid !important;
+  grid-template-rows: auto auto minmax(0, 1fr) auto !important;
+  height: 100% !important;
+  min-height: 0 !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .qf-code .file-viewer {
+  display: grid !important;
+  grid-template-rows: 44px minmax(0, 1fr) !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  position: relative !important;
+}
+
+body.desktop-app.manual-coding-mode.platform-mode .manual-code-editor.active {
+  grid-row: 2 !important;
+  position: static !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  border-top: 1px solid #2a3150 !important;
+}
+
+body.desktop-app .main,
+body.desktop-app .sidebar,
+body.desktop-app .room,
+body.desktop-app .room-wrap,
+body.desktop-app .qf-main,
+body.desktop-app .osw-main,
+body.desktop-app .osw-sidebar,
+body.desktop-app .developer-admin-shell,
+body.desktop-app .profile-shell,
+body.desktop-app .project-room-shell,
+body.desktop-app .file-tree,
+body.desktop-app .file-viewer,
+body.desktop-app #repoCodeView,
+body.desktop-app .live-comments,
+body.desktop-app .admin-panel,
+body.desktop-app .admin-overview-feed,
+body.desktop-app .admin-online-list,
+body.desktop-app .osw-chat-list,
+body.desktop-app .project-room-chat-list {
+  scrollbar-width: none !important;
+}
+
+body.desktop-app .main::-webkit-scrollbar,
+body.desktop-app .sidebar::-webkit-scrollbar,
+body.desktop-app .room::-webkit-scrollbar,
+body.desktop-app .room-wrap::-webkit-scrollbar,
+body.desktop-app .qf-main::-webkit-scrollbar,
+body.desktop-app .osw-main::-webkit-scrollbar,
+body.desktop-app .osw-sidebar::-webkit-scrollbar,
+body.desktop-app .developer-admin-shell::-webkit-scrollbar,
+body.desktop-app .profile-shell::-webkit-scrollbar,
+body.desktop-app .project-room-shell::-webkit-scrollbar,
+body.desktop-app .file-tree::-webkit-scrollbar,
+body.desktop-app .file-viewer::-webkit-scrollbar,
+body.desktop-app #repoCodeView::-webkit-scrollbar,
+body.desktop-app .live-comments::-webkit-scrollbar,
+body.desktop-app .admin-panel::-webkit-scrollbar,
+body.desktop-app .admin-overview-feed::-webkit-scrollbar,
+body.desktop-app .admin-online-list::-webkit-scrollbar,
+body.desktop-app .osw-chat-list::-webkit-scrollbar,
+body.desktop-app .project-room-chat-list::-webkit-scrollbar {
+  display: none !important;
+}
+
+.admin-user-lookup {
+  display: grid;
+  grid-template-columns: minmax(120px, 150px) minmax(220px, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.admin-user-lookup span {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  border: 1px solid #2d375e;
+  background: rgba(13, 16, 32, 0.68);
+  color: #9fb2df;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-user-lookup span[data-tone="ok"] {
+  border-color: rgba(47, 224, 152, 0.55);
+  color: #2fe098;
+}
+
+.admin-user-lookup span[data-tone="pending"] {
+  border-color: rgba(33, 214, 231, 0.55);
+  color: #7ee7ff;
+}
+
+.admin-user-lookup span[data-tone="warn"] {
+  border-color: rgba(255, 81, 95, 0.58);
+  color: #ff8b96;
+}
+
+#adminMemberName[readonly] {
+  color: #edf3ff;
+  background: rgba(16, 22, 41, 0.96);
+}
+
+#adminMemberUserId::-webkit-outer-spin-button,
+#adminMemberUserId::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#adminMemberUserId {
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.project-delivery-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.project-delivery-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(47, 224, 152, 0.42);
+  background: rgba(12, 24, 36, 0.92);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.project-delivery-card strong,
+.project-delivery-card span,
+.project-delivery-card em {
+  display: block;
+  min-width: 0;
+}
+
+.project-delivery-card strong {
+  color: #edf3ff;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.project-delivery-card span {
+  color: #8ddcc9;
+  font-size: 11px;
+  margin-top: 4px;
+}
+
+.project-delivery-card em {
+  color: #7f91bf;
+  font-size: 10px;
+  font-style: normal;
+  margin-top: 4px;
+}
+
+.project-delivery-actions {
+  display: grid;
+  gap: 8px;
+  justify-items: stretch;
+}
+
+.project-delivery-card small {
+  display: block;
+  color: #b7c8ee;
+  font-size: 10px;
+  line-height: 1.45;
+  margin-top: 6px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.project-delivery-card a,
+.delivery-test-button,
+.delivery-open-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #21d6e7;
+  border-radius: 8px;
+  color: #dffcff;
+  background: rgba(16, 151, 167, 0.38);
+  font-size: 12px;
+  font-weight: 900;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.delivery-test-button {
+  cursor: pointer;
+  background: rgba(18, 25, 48, 0.92);
+  color: #bdefff;
+}
+
+.delivery-test-button.testing {
+  border-color: rgba(255, 196, 77, 0.75);
+  color: #ffd88a;
+}
+
+.delivery-test-button.passed {
+  border-color: rgba(47, 224, 152, 0.8);
+  color: #2fe098;
+}
+
+.delivery-test-button.failed {
+  border-color: rgba(255, 81, 95, 0.8);
+  color: #ff8b96;
+}
+
+.sidebar .project-delivery-list {
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.sidebar .project-delivery-card {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.sidebar .project-delivery-card strong {
+  display: -webkit-box;
+  min-width: 0;
+  max-height: 38px;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.sidebar .project-delivery-card span {
+  display: -webkit-box;
+  max-height: 50px;
+  overflow: hidden;
+  color: #95e9cf;
+  font-size: 11px;
+  line-height: 1.45;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.sidebar .project-delivery-card em,
+.sidebar .project-delivery-card small {
+  max-height: 28px;
+  overflow: hidden;
+  color: #7f91bf;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.sidebar .project-delivery-actions {
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.sidebar .project-delivery-card a,
+.sidebar .delivery-test-button,
+.sidebar .delivery-open-button {
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 11px;
+}
+
+.admin-online-person.is-online b,
+.osw-online-person.is-online b {
+  color: #2fe098;
+}
+
+.admin-online-person.is-offline,
+.osw-online-person.is-offline {
+  opacity: 0.62;
+}
+
+.admin-online-person.is-offline b,
+.osw-online-person.is-offline b {
+  color: #ff8b96;
+}
+
+.admin-online-person.is-pending b,
+.osw-online-person.is-pending b {
+  color: #ffd88a;
+}

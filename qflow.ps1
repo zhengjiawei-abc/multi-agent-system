@@ -39,21 +39,8 @@ function Show-Help {
   Write-Host ""
 }
 
-function Get-PythonPath {
-  return Resolve-QuantumFlowPython -Root $Root
-}
-
 function Ensure-Venv {
-  if (-not (Test-Path (Join-Path $Root ".venv"))) {
-    Write-Host "Creating virtual environment..."
-    python -m venv (Join-Path $Root ".venv")
-  }
-  $python = Get-PythonPath
-  if (-not $NoInstall -and -not (Test-QuantumFlowPythonDependencies -Python $python)) {
-    Write-Host "Installing Python dependencies..."
-    & $python -m pip install -r (Join-Path $Root "requirements.txt")
-  }
-  return $python
+  return Resolve-QuantumFlowPython -Root $Root -NoInstall:$NoInstall
 }
 
 function Get-ServerProcess {

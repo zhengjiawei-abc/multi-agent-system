@@ -1,0 +1,62 @@
+#authShell {
+  overflow:auto; color:#f5f6fc; padding:30px 18px; color-scheme:dark;
+  background:radial-gradient(ellipse 64% 48% at 97% 110%,#22506499,transparent),
+    radial-gradient(ellipse 100% 58% at 48% 114%,#1c365e,#0e192e 50%,transparent),
+    linear-gradient(#070708 42%,#080a10 68%,#101c32);
+}
+#starField {position:fixed;inset:0;pointer-events:none}
+#authShell .auth-orbit {
+  position:relative; display:block; background:none; border:none; box-shadow:none;
+  width:min(440px,100%); max-height:none; min-height:0; padding:0; overflow:visible;
+  margin:0 0 14vh;
+}
+#authShell .auth-grid {min-height:0}
+#authShell .auth-card {
+  background:none;position:relative;border:none;padding:0;gap:17px;
+  box-shadow:none;text-align:center;
+}
+#authShell .flow-symbol {width:58px;justify-self:center;filter:brightness(0) invert(1)}
+#authShell h1 {font:500 24px/1.25 "Segoe UI",sans-serif;letter-spacing:-.45px;margin:23px 0 14px;color:white}
+#authShell .entry-actions,#localLogin,#authShell .auth-card:not(#loginPanel) {
+  background:#121215;border:1px solid #ffffff0c;border-radius:16px;padding:22px;
+}
+#authShell .entry-actions {display:grid;gap:14px}
+#authShell h2,#routeDialog h2 {color:#fafafa;margin:0;font-size:23px}
+#authShell button,#routeDialog button {
+  border:0;background:none;padding:0;height:auto;min-height:0;color:#acb5c9;
+  font-size:13px;font-weight:500;cursor:pointer;box-shadow:none;
+}
+#authShell button:hover,#routeDialog button:hover {filter:brightness(1.18);text-decoration:underline}
+#authShell #googleStart,#authShell #keyStart,#authShell .auth-form button[type=submit],
+#authShell .auth-form button,#routeDialog button[type=submit] {
+  display:flex;align-items:center;justify-content:center;gap:10px;height:42px;
+  background:#406ee0;color:white;border-radius:24px;font-weight:500;text-decoration:none;font-size:14px;
+}
+#authShell #keyStart {background:#252528}
+#googleStart b {font:700 17px Arial;color:white}
+#authShell .auth-form {gap:12px}
+#authShell .auth-form label,#routeDialog label {display:grid;text-align:left;color:#c6cddd;font-size:13px;gap:5px}
+#authShell input:not([type=checkbox]),#routeDialog input,#routeDialog select {
+  color:white;background:#101116;border:1px solid #373b48;border-radius:10px;
+  width:100%;min-width:0;height:42px;padding:0 13px;font:14px "Segoe UI",sans-serif;
+}
+#authShell input:focus,#routeDialog input:focus {outline:2px solid #6188ff}
+#authShell .auth-remember-row {display:flex;padding:0;background:none;border:none}
+#authShell .auth-remember-row label {display:flex;align-items:center}
+#authShell .auth-form button {padding:0 14px}
+#authShell .auth-links {display:flex;justify-content:space-between;margin-top:14px}
+#authShell #localRoutes {max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#authShell .auth-status {position:static;text-align:center;background:none;color:#e6be96;border:0;padding:10px 0;min-height:24px;font-size:13px}
+#googleConfirm:not([hidden]),#routeDialog header,.route-row:not([hidden]) {display:flex;gap:12px;align-items:center;justify-content:space-between}
+#googleConfirm button,.route-row button {flex-shrink:0}
+#authShell:has(.auth-card:not(#loginPanel).active, #localLogin:not([hidden])) .auth-orbit {margin:0}
+@media(max-height:600px){#authShell .auth-orbit {margin:0} #authShell h1 {margin:0}}
+#routeDialog {margin:auto;width:min(440px,94vw);background:#18191f;color:#e8ecf8;border:0;border-radius:22px;padding:28px;box-shadow:0 24px 90px #15224c26;color-scheme:dark}
+#routeDialog::backdrop {background:#1d2c4b44;backdrop-filter:blur(8px)}
+#routeDialog p,#routeDialog small {font-size:13px;color:#a2abc0;line-height:1.65}
+#routeDialog form {display:grid;gap:13px;margin-top:20px;padding-top:19px;border-top:1px solid #303340}
+#routeDialog button:disabled {opacity:.4}
+#routeDialog input:read-only {background:#20212a}
+#routeDialog output {color:#ffaaa1}
+#routeDialog #routeClose {font-size:25px;width:32px}
+@media(max-width:640px){#starField {opacity:.17}}

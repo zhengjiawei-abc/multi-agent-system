@@ -57,6 +57,9 @@ $paths = @(
   "README.md",
   "requirements.txt",
   "server.py",
+  "qflow_app",
+  "quantumflow_core",
+  "orchestrator.py",
   "start_desktop.bat",
   "start_desktop.ps1",
   "start_server.bat",
@@ -74,7 +77,7 @@ foreach ($path in $paths) {
 }
 
 if (-not $NoVenv) {
-  Copy-ItemSafe ".venv"
+  if (Test-Path (Join-Path $root ".venv-qflow")) { Copy-ItemSafe ".venv-qflow" } else { Copy-ItemSafe ".venv" }
 }
 
 @"

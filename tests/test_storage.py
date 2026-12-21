@@ -57,3 +57,27 @@ def test_wal_mode_enabled(store):
     with store._connect() as conn:
         mode = conn.execute("PRAGMA journal_mode").fetchone()[0]
     assert mode.lower() == "wal"
+
+def test_run_history_survives_restart_without_code_or_senders(tmp_path):
+    from Agent import default_runtime
+
+    path = tmp_path / "runs.db"
+    store = SnapshotStore(path)
+    runtime = default_runtime()
+    task = runtime.add_task("demo", "master", 0, 0, sender_id="private")
+    runtime.dispatch_next()
+    runtime.block_task(task.id, "missing input")
+    for _ in range(250):
+        runtime.record("system", "master", "noise")
+    assert len(runtime.events) == 200
+    store.save(runtime.snapshot())
+    store.save(runtime.snapshot())
+    runtime.clear_tasks()
+    store.save(runtime.snapshot())
+    runs = SnapshotStore(path).recent_runs()
+    assert len(runs) == 1 and "sender_id" not in runs[0]
+    assert [e["type"] for e in runs[0]["events"]] == ["task_created", "dispatch", "blocked"]
+    assert default_runtime().add_task("demo", "master", 0, 0).id != task.id
+    output = store.record_code_artifact(task.id, "backend", "src/api.py", "ok")
+    assert store.artifact_by_id(output["id"])["task_id"] == task.id
+    assert store.artifact_by_id(output["id"] + 1) is None
