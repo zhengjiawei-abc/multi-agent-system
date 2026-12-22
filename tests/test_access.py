@@ -122,3 +122,80 @@ def test_temporary_access(workspace):
     assert client.post("/api/tasks", json=job, headers=auth).status_code == 200
     client.post("/api/auth/key/logout", headers=auth)
     assert client.post("/api/tasks", json=job, headers=auth).status_code == 401
+
+
+def test_available_methods_do_not_expose_provider_config(workspace, monkeypatch):
+    client, _, _ = workspace
+    monkeypatch.delenv("QF_GOOGLE_CLIENT_SECRET", raising=False)
+    assert client.get("/api/auth/methods").json() == {"local": True, "google": False, "key": True}
+    monkeypatch.setenv("QF_GOOGLE_CLIENT_ID", "fixture")
+    monkeypatch.setenv("QF_GOOGLE_CLIENT_SECRET", "fixture")
+    assert client.get("/api/auth/methods").json() == {"local": True, "google": True, "key": True}
+    with TestClient(client.app, client=("192.0.2.1", 50001)) as remote:
+        assert remote.get("/api/auth/methods").json()["key"] is False
+
+
+@pytest.fixture
+def sms(monkeypatch):
+    for key in ["ALIBABA_CLOUD_ACCESS_KEY_ID", "ALIBABA_CLOUD_ACCESS_KEY_SECRET",
+                "QF_SMS_SIGN_NAME", "QF_SMS_TEMPLATE_CODE"]:
+        monkeypatch.setenv(key, "fixture")
+    with patch("alibabacloud_dysmsapi20170525.client.Client.send_sms_with_options") as send:
+        send.return_value = Mock(status_code=200, body=Mock(code="OK"))
+        yield send
+
+
+def test_sms_registration_and_reset(workspace, sms):
+    import json
+    client, _, store = workspace
+    target = "13000000000"
+    url = "/api/auth/request-code"
+    sent = client.post(url, json={"target": target})
+    assert sent.status_code == 200 and "dev_code" not in sent.json()
+    request = sms.call_args.args[0]
+    assert request.phone_numbers == target
+    code = json.loads(request.template_param)["code"]
+    assert code not in sent.text and target not in sent.text
+    assert client.post(url, json={"target": target}).status_code == 429
+    assert sms.call_count == 1
+    payload = dict(phone=target, username="example", password="sample-123", code=code)
+    assert client.post("/api/auth/register", json=payload).status_code == 200
+    assert client.post("/api/auth/register", json=payload).status_code == 400
+    with store._connect() as conn:
+        conn.execute("UPDATE verification_code SET created_at='2000-01-01'")
+    assert client.post(url, json={"target":target,"purpose":"reset_password"}).status_code == 200
+    reset = json.loads(sms.call_args.args[0].template_param)["code"]
+    data = dict(target=target, new_password="new-sample-123", code=reset)
+    assert client.post("/api/auth/reset-password",json=data).status_code == 200
+    assert client.post("/api/auth/reset-password",json=data).status_code == 400
+    assert client.post("/api/auth/login",json=dict(account=target,password=data["new_password"])).status_code==200
+
+
+def test_no_development_code(workspace, monkeypatch):
+    client, _, _ = workspace
+    monkeypatch.delenv("QF_SMS_SIGN_NAME", raising=False)
+    monkeypatch.delenv("QF_SMTP_HOST", raising=False)
+    for target in ["13000000000","example@example.org"]:
+        res = client.post("/api/auth/send-code",json={"target":target})
+        assert res.status_code == 503 and "dev_code" not in res.text
+
+
+def test_provider_rejection_never_activates_code(workspace, sms):
+    client, _, store = workspace
+    sms.return_value.body.code = "REJECTED"
+    res = client.post("/api/auth/send-code",json={"target":"13000000000"})
+    assert res.status_code == 502 and "REJECTED" not in res.text
+    with store._connect() as conn:
+        assert conn.execute("SELECT code_hash FROM verification_code").fetchone()[0] == ""
+
+
+def test_sms_attempt_limit_and_purpose(workspace, sms):
+    import json
+    client, _, _ = workspace
+    payload = dict(target="13000000000")
+    assert client.post("/api/auth/request-code",json=payload).status_code == 200
+    code = json.loads(sms.call_args.args[0].template_param)["code"]
+    assert client.post("/api/auth/reset-password",json={**payload,"code":code,"new_password":"sample-pass"}).status_code==400
+    body = dict(username="demo",phone=payload["target"],password="sample-pass")
+    for value in ["000000"]*5 + [code]:
+        assert client.post("/api/auth/register",json={**body,"code":value}).status_code == 400

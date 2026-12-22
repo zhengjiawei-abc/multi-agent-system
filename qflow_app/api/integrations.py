@@ -1,104 +1,68 @@
 from __future__ import annotations
 
 from typing import Any, Dict
+from asyncio import to_thread
 
-from fastapi import Body, FastAPI, HTTPException
+from fastapi import Body, Depends, FastAPI, HTTPException, Request
 
 from connector_sender import (
-    connector_config,
+    CHANNELS, connector_state,
     save_connector_config,
     send_connector_message,
 )
 from connectors import (
     normalize_generic_task,
     normalize_wecom_message,
-    parse_bot_command,
 )
+
+
+def local_control(request: Request):
+    origin = request.headers.get("origin")
+    if (not request.client or request.client.host not in {"127.0.0.1", "::1"}
+            or request.url.hostname not in {"127.0.0.1", "::1", "localhost"}
+            or (origin and origin != str(request.base_url).rstrip("/"))):
+        raise HTTPException(403, "请在本机工作台操作群机器人")
 
 
 def register(
     app: FastAPI, *, create_inbound_task, handle_feishu_bot_message, runtime_snapshot, store
 ) -> None:
-    @app.post("/api/outbox/{message_id}/mark-sent")
-    async def mark_outbox_sent(message_id: int) -> Dict[str, Any]:
-        message = store.mark_outbox_sent(message_id)
-        if not message:
-            raise HTTPException(status_code=404, detail="Outbox message not found.")
-        return message
+    async def deliver(message):
+        result = await to_thread(send_connector_message, message)
+        status = "sent" if result.get("ok") else "failed"
+        updated = store.mark_outbox_sent(int(message["id"]), status=status, result=result)
+        return updated or {**message, "status": status, "result": result}
 
-    @app.post("/api/connectors/flush-outbox")
+    @app.post("/api/connectors/flush-outbox", dependencies=[Depends(local_control)])
     async def flush_outbox(payload: Dict[str, Any] | None = Body(default=None)) -> Dict[str, Any]:
         payload = payload or {}
         limit = max(1, min(int(payload.get("limit") or 20), 100))
         pending = store.retryable_outbox(limit=limit)
-        results = []
-        for message in pending:
-            send_result = send_connector_message(message)
-            if send_result.get("ok"):
-                status = "dry_run" if send_result.get("mode") == "dry_run" else "sent"
-            else:
-                status = "failed"
-            updated = store.mark_outbox_sent(int(message["id"]), status=status, result=send_result)
-            results.append(updated or {**message, "status": status, "result": send_result})
+        results = [await deliver(message) for message in pending]
         return {"processed": len(results), "results": results}
 
-    @app.post("/api/connectors/test-feishu")
-    async def test_feishu_connector(payload: Dict[str, Any] | None = Body(default=None)) -> Dict[str, Any]:
-        payload = payload or {}
-        text = str(
-            payload.get("text") or "QuantumFlow 飞书连接测试：如果你看到这条消息，说明机器人已经收到。"
-        )
-        message = store.enqueue_connector_message(
-            connector="feishu",
-            event_type="test_message",
-            payload={"text": text, "title": "QuantumFlow 飞书连接测试"},
-        )
-        send_result = send_connector_message(message)
-        if send_result.get("ok"):
-            status = "dry_run" if send_result.get("mode") == "dry_run" else "sent"
-        else:
-            status = "failed"
-        updated = store.mark_outbox_sent(int(message["id"]), status=status, result=send_result)
-        return updated or {**message, "status": status, "result": send_result}
-
-    @app.post("/api/connectors/send-feishu")
-    async def send_feishu_manual(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
-        text = str(payload.get("text") or "").strip()
+    async def send(channel: str, text: str, event: str):
+        if channel not in CHANNELS:
+            raise HTTPException(404, "暂不支持该渠道")
         if not text:
-            raise HTTPException(status_code=400, detail="Message text is required.")
+            raise HTTPException(400, "请输入消息")
+        if not connector_state()[channel + "_configured"]:
+            raise HTTPException(409, "请先在群机器人设置中保存有效的 Webhook")
         message = store.enqueue_connector_message(
-            connector="feishu",
-            event_type="manual_message",
-            payload={"text": text, "title": "QuantumFlow 鎵嬪姩娑堟伅"},
-        )
-        send_result = send_connector_message(message)
-        if send_result.get("ok"):
-            status = "dry_run" if send_result.get("mode") == "dry_run" else "sent"
-        else:
-            status = "failed"
-        updated = store.mark_outbox_sent(int(message["id"]), status=status, result=send_result)
-        result_record = updated or {**message, "status": status, "result": send_result}
-        loopback = None
-        if status in {"sent", "dry_run"} and parse_bot_command(text).name in {"issue", "code"}:
-            loopback = await bot_chat(
-                {
-                    "text": text,
-                    "conversation_id": "manual-feishu-loopback",
-                    "sender_id": "desktop-user",
-                    "message_id": f"manual-feishu-{message['id']}",
-                }
-            )
-        if loopback:
-            result_record = {**result_record, "loopback": loopback}
-        return result_record
+            connector=channel, event_type=event, payload={"text": text, "title": "QuantumFlow"})
+        return await deliver(message)
+
+    @app.post("/api/connectors/test-{channel}", dependencies=[Depends(local_control)])
+    async def test_connector(channel: str):
+        return await send(channel, "QuantumFlow 群机器人连接测试", "test_message")
+
+    @app.post("/api/connectors/send-{channel}", dependencies=[Depends(local_control)])
+    async def send_notification(channel: str, payload: Dict[str, Any] = Body(...)):
+        return await send(channel, str(payload.get("text") or "").strip(), "manual_message")
 
     @app.get("/api/connectors/config")
-    async def get_connector_config() -> Dict[str, Any]:
-        config = connector_config()
-        return {
-            "feishu_configured": bool(config.get("feishu_webhook_url")),
-            "wecom_configured": bool(config.get("wecom_webhook_url")),
-        }
+    async def get_connector_config():
+        return connector_state()
 
     @app.post("/api/bot/chat")
     async def bot_chat(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
@@ -117,15 +81,15 @@ def register(
                 "sender": {"sender_id": str(payload.get("sender_id") or "desktop-user")},
             }
         }
-        return await handle_feishu_bot_message(synthetic)
+        return await handle_feishu_bot_message(synthetic, local=True)
 
-    @app.post("/api/connectors/config")
+    @app.post("/api/connectors/config", dependencies=[Depends(local_control)])
     async def set_connector_config(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
-        config = save_connector_config(payload)
-        return {
-            "feishu_configured": bool(config.get("feishu_webhook_url")),
-            "wecom_configured": bool(config.get("wecom_webhook_url")),
-        }
+        try:
+            save_connector_config(payload)
+        except (ValueError, OSError):
+            raise HTTPException(400, "请核对机器人 Webhook 和本机配置文件权限") from None
+        return connector_state()
 
     @app.post("/api/integrations/inbound")
     async def integration_inbound(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:

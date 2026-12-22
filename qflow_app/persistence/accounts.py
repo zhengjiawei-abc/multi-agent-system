@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Dict, List
 
 from .database import Database
@@ -233,62 +233,51 @@ class AccountRecords(Database):
                     (method, path, description, created_at),
                 )
 
-    def create_verification_code(
-        self,
-        target: str,
-        channel: str,
-        purpose: str,
-        code_hash: str,
-        expires_at: str,
-    ) -> Dict[str, Any]:
-        created_at = datetime.now().isoformat(timespec="seconds")
-        with self._connect() as conn:
-            cursor = conn.execute(
-                """
-                INSERT INTO verification_code(target, channel, purpose, code_hash, expires_at, created_at)
-                VALUES (?, ?, ?, ?, ?, ?)
-                """,
-                (target, channel, purpose, code_hash, expires_at, created_at),
-            )
-            row_id = cursor.lastrowid
-        return {
-            "id": row_id,
-            "target": target,
-            "channel": channel,
-            "purpose": purpose,
-            "expires_at": expires_at,
-            "created_at": created_at,
-        }
+    def reserve_code(self, target, channel, purpose, requester):
+        now = datetime.now()
+        def since(seconds):
+            return (now - timedelta(seconds=seconds)).isoformat(timespec="seconds")
 
-    def latest_verification_code(self, target: str, purpose: str) -> Dict[str, Any] | None:
         with self._connect() as conn:
-            row = conn.execute(
-                """
-                SELECT id, target, channel, purpose, code_hash, expires_at, used_at, created_at
-                FROM verification_code
-                WHERE target = ? AND purpose = ?
-                ORDER BY id DESC
-                LIMIT 1
-                """,
-                (target, purpose),
+            conn.execute("BEGIN IMMEDIATE")
+            counts = conn.execute(
+                """SELECT count(*), sum(target=?), sum(target=? AND created_at>?), sum(requester=?)
+                   FROM verification_code WHERE created_at>? AND requester IS NOT NULL""",
+                (target, target, since(60), requester, since(3600)),
             ).fetchone()
-        if not row:
-            return None
-        return {
-            "id": row[0],
-            "target": row[1],
-            "channel": row[2],
-            "purpose": row[3],
-            "code_hash": row[4],
-            "expires_at": row[5],
-            "used_at": row[6],
-            "created_at": row[7],
-        }
+            if any((n or 0) >= limit for n, limit in zip(counts, (100, 5, 1, 20))):
+                return None
+            return conn.execute(
+                """INSERT INTO verification_code(target,channel,purpose,code_hash,expires_at,created_at,requester)
+                   VALUES(?,?,?,'',?,?,?)""", (target, channel, purpose, since(-300), since(0), requester)
+            ).lastrowid
 
-    def mark_verification_code_used(self, code_id: int) -> None:
-        used_at = datetime.now().isoformat(timespec="seconds")
+    def activate_code(self, row_id, digest):
         with self._connect() as conn:
-            conn.execute("UPDATE verification_code SET used_at = ? WHERE id = ?", (used_at, code_id))
+            conn.execute("UPDATE verification_code SET code_hash=? WHERE id=? AND code_hash=''", (digest, row_id))
+
+    def consume_code(self, target, purpose, code, verify):
+        now = datetime.now().isoformat(timespec="seconds")
+        with self._connect() as conn:
+            conn.execute("BEGIN IMMEDIATE")
+            # Exclude legacy development codes and failed sends. Never fall back to a used code.
+            row = conn.execute(
+                """SELECT id,code_hash,attempts,used_at,expires_at FROM verification_code
+                   WHERE target=? AND purpose=? AND requester IS NOT NULL AND code_hash!=''
+                   ORDER BY id DESC LIMIT 1""", (target, purpose)
+            ).fetchone()
+            if not row or row[2] >= 5 or row[3] or row[4] <= now:
+                return False
+            accepted = verify(code, row[1])
+            conn.execute("UPDATE verification_code SET attempts=attempts+1, used_at=? WHERE id=?",
+                         (now if accepted else None, row[0]))
+            return accepted
+
+    def user_for_contact(self, target):
+        column = "email" if "@" in target else "phone"
+        with self._connect() as conn:
+            row = conn.execute(f"SELECT id FROM app_user WHERE {column}=?", (target,)).fetchone()
+        return self.get_user(row[0]) if row else None
 
     def google_user(self, subject: str):
         import secrets

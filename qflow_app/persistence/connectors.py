@@ -79,7 +79,7 @@ class ConnectorRecords(Database):
     def mark_outbox_sent(
         self, message_id: int, status: str = "sent", result: Dict[str, Any] | None = None
     ) -> Dict[str, Any] | None:
-        sent_at = datetime.now().isoformat(timespec="seconds") if status in {"sent", "dry_run"} else None
+        sent_at = datetime.now().isoformat(timespec="seconds") if status == "sent" else None
         result_text = json.dumps(result or {}, ensure_ascii=False)
         with self._connect() as conn:
             attempt_count = conn.execute(

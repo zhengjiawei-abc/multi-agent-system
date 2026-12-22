@@ -200,8 +200,8 @@ export async function loadOutbox() {
           .map(
             (item) => `
             <div class="patch-history-item">
-              <strong>${item.connector} 路 ${item.event_type}</strong>
-              <span>${item.status} 路 ${deliveryProof(item)}</span>
+              <strong>${escapeHtml(({feishu:"飞书",wecom:"企业微信"})[item.connector] || item.connector)} · ${escapeHtml(item.event_type)}</strong>
+              <span>${escapeHtml(deliveryProof(item))}</span>
             </div>
           `,
           )
@@ -227,7 +227,7 @@ export async function loadBotMessages() {
           .map(
             (item) => `
         <div class="bot-chat-item ${item.direction}">
-          <strong>${item.direction === "inbound" ? "你 / 飞书" : "QuantumFlow Bot"}</strong>
+          <strong>${item.direction === "inbound" ? (item.connector === "local" ? "你 / 本地" : "飞书") : "QuantumFlow Bot"}</strong>
           <span>${escapeHtml(item.text)}</span>
         </div>
       `,

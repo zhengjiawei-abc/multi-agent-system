@@ -32,7 +32,7 @@ export function agentMarkup(agent) {
       </div>
       <p class="agent-node-task" title="${escapeHtml(activity)}">${escapeHtml(activity)}</p>
       <div class="agent-node-tools">${agent.artifactId
-        ? `<button type="button" data-artifact="${Number(agent.artifactId)}">查看产物 ↗</button>`
+        ? `<button type="button" data-artifact="${Number(agent.artifactId)}" data-run="${escapeHtml(agent.currentTaskId || "")}" data-role="${escapeHtml(agent.id)}">查看产物 ↗</button>`
         : tools.map((tool) => `<span>${tool}</span>`).join("")}</div>
       <i class="agent-node-signal"></i>
     </article>
@@ -104,7 +104,7 @@ export function openAgentQuickPanel(agent) {
   els.agentQuickPanel.dataset.agentId = agent.id;
   els.agentQuickKicker.textContent = `${agent.role} / ${statusLabel(agent.status)}`;
   els.agentQuickTitle.textContent = `${agent.name} 的工作详情`;
-  els.agentQuickCode.innerHTML = agent.artifactId ? `<button type="button" data-artifact="${Number(agent.artifactId)}">查看本轮实际产物 ↗</button>` : lines
+  els.agentQuickCode.innerHTML = agent.artifactId ? `<button type="button" data-artifact="${Number(agent.artifactId)}" data-run="${escapeHtml(agent.currentTaskId || "")}" data-role="${escapeHtml(agent.id)}">查看本轮实际产物 ↗</button>` : lines
     .map(
       ([code, note], index) => `
         <div class="agent-quick-row">

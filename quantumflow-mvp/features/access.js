@@ -27,6 +27,7 @@ async function google(action, body) {
   const res = await fetch("/api/auth/google/" + action, {
     method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body)
   });
+  if ([404,405].includes(res.status)) throw Error("当前服务不支持 Google 登录，请刷新页面。");
   const data = await res.json();
   if (!res.ok) throw Error(data.detail || "Google 登录失败");
   return data;
@@ -94,6 +95,10 @@ export function setupAccess() {
         try {
           const res = await fetch("/api/auth/key", {method:"POST", headers:{"Content-Type":"application/json"},
             body:JSON.stringify(config), signal:controller.signal});
+          if ([404,405].includes(res.status)) {
+            by("routeError").textContent = "当前服务不支持 API Key 登录，请刷新页面。";
+            return;
+          }
           session = await res.json();
           if (!res.ok) {
             by("routeError").textContent = session.detail;
@@ -119,10 +124,73 @@ export function setupAccess() {
     }
   };
   const confirm = by("googleConfirm"), start = by("googleStart"), pin = by("googlePin");
+  const keyButton = by("keyStart");
+  const retry = by("retryMethods");
+  const setup = by("googleSetup"), link = by("googleContinue");
+  const offline = "无法连接登录服务，请检查工作台后端是否已启动。";
+  const outdated = "当前后端不提供 Google 或 API Key 登录。请切换到新版后端后重新检测。";
+  async function discover(signal) {
+    const options = {cache:"no-store", signal};
+    try {
+      const res = await fetch("/api/auth/methods", options);
+      if (res.ok) {
+        const flags = await res.json();
+        if (typeof flags.key === "boolean" && typeof flags.google === "boolean") {
+          return {...flags, setup: !flags.google};
+        }
+      }
+    } catch {
+      if (signal.aborted) throw Error(offline);
+    }
+    // Older servers may expose the login routes without a discovery endpoint.
+    const schema = await fetch("/openapi.json", options);
+    if (!schema.ok) throw Error(offline);
+    const paths = (await schema.json()).paths;
+    if (!paths?.["/api/auth/login"]?.post) throw Error(offline);
+    const google = Boolean(paths["/api/auth/google/start"]?.post && paths["/api/auth/google/finish"]?.post);
+    const key = Boolean(paths["/api/auth/key"]?.post && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname));
+    return {google, key, message: google || key ? "" : outdated};
+  }
+
+  async function checkMethods() {
+    if (retry.disabled) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    const again = by("googleRecheck");
+    retry.disabled = again.disabled = true;
+    retry.textContent = again.textContent = "检测中…";
+    let methods;
+    try {
+      methods = await discover(controller.signal);
+    } catch {
+      methods = {message: offline};
+    } finally {
+      clearTimeout(timer);
+      retry.disabled = again.disabled = false;
+      retry.textContent = again.textContent = "重新检测";
+    }
+    start.hidden = start.disabled = !methods.google;
+    keyButton.hidden = keyButton.disabled = !methods.key || !window.isSecureContext;
+    setup.hidden = !methods.setup;
+    const localOnly = start.hidden && keyButton.hidden;
+    start.parentElement.hidden = localOnly && setup.hidden;
+    by("localStart").hidden = localOnly;
+    if (localOnly) by("localLogin").hidden = false;
+    by("localRoutes").hidden = !methods.key || !window.isSecureContext;
+    const message = methods.message || (keyButton.hidden ? "使用 API Key 请在本机打开工作台。" : "");
+    by("methodMessage").textContent = message;
+    by("serviceNotice").hidden = !message;
+  }
+  retry.onclick = by("googleRecheck").onclick = checkMethods;
+  checkMethods();
+  window.addEventListener("focus", () => {
+    if (by("authShell").classList.contains("active") && !by("serviceNotice").hidden) checkMethods();
+  });
   let ticket;
   function clearGoogle() {
     ticket = pin.value = "";
-    confirm.hidden = true;
+    confirm.hidden = link.hidden = true;
+    link.removeAttribute("href");
   }
   document.addEventListener("review-user", clearGoogle);
   document.addEventListener("clear-connections", () => {
@@ -138,9 +206,14 @@ export function setupAccess() {
     try {
       const result = await google("start", {});
       if (!by("authShell").classList.contains("active")) return;
+      const auth = new URL(result.url);
+      if (auth.origin !== "https://accounts.google.com" || auth.pathname !== "/o/oauth2/v2/auth") {
+        throw Error("Google 授权地址异常，未打开。");
+      }
       ticket = result.ticket;
-      window.open(result.url, "_blank", "noopener,noreferrer");
-      confirm.hidden = false;
+      link.href = auth.href;
+      confirm.hidden = link.hidden = false;
+      window.open(auth.href, "_blank", "noopener,noreferrer");
       setAuthStatus("在系统浏览器授权后，输入确认码。若未打开，请允许弹窗。");
     } catch (err) { setAuthStatus(err.message, "warn"); }
     finally { start.disabled = false; }

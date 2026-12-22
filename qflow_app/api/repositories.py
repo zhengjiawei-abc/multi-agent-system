@@ -119,6 +119,8 @@ def register(
         return dict(sorted(files.items(), key=lambda item: item[0].lower()))
 
     def is_internal_repo_text_file(path: Path) -> bool:
+        if path.name.lower().startswith("connector.config.json"):
+            return False
         if path.name in INTERNAL_REPO_TEXT_NAMES:
             return True
         if path.suffix.lower() not in INTERNAL_REPO_TEXT_EXTENSIONS:

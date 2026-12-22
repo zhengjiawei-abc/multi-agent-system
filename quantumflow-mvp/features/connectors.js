@@ -53,168 +53,135 @@ export function closeAllToolWindows() {
 export function closeToolWindow(id) {
   const target = document.getElementById(id);
   if (!target) return;
+  if (target instanceof HTMLDialogElement) return target.close();
   target.classList.remove("active");
   target.setAttribute("aria-hidden", "true");
 }
 
+const channels = {feishu:"飞书", wecom:"企业微信"};
+const by = id => document.getElementById(id);
+const forms = () => [...document.querySelectorAll("form[data-hook]")];
+let config = {};
+let revision = 0;
+
 export function deliveryProof(item) {
-  const result = item.result || {};
-  if (item.status === "dry_run") return "模拟发送，未触达飞书";
-  if (item.status === "sent") {
-    const code = result.json?.code;
-    const msg = result.json?.msg || result.json?.message || result.proof || "飞书服务器已接收";
-    return `HTTP ${result.status || 200} 路 code ${code ?? "ok"} 路 ${msg}`;
+  if (item.status === "local") return "本地处理";
+  if (item.status === "dry_run") return "历史模拟记录 · 未发送";
+  if (item.status === "sent") return "平台已接收";
+  if (item.status === "failed") return "发送失败 · " + (item.result?.reason || "检查机器人设置");
+  return "待发送";
+}
+
+async function api(action, body) {
+  const res = await fetch("/api/connectors/" + action, body ? {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
+  } : {cache:"no-store"});
+  if (res.status === 404) throw Error("请等待队列结束，重启后端后再试。");
+  const data = await res.json();
+  if (!res.ok) throw Error(typeof data.detail === "string" ? data.detail : "请求失败，请检查服务。");
+  return data;
+}
+
+function status(channel, text) {
+  for (const node of document.querySelectorAll("[data-hook-status=" + channel + "]")) node.textContent = text;
+}
+
+function updateSend() {
+  const channel = by("notifyChannel").value;
+  const ready = config.version === 2 && config[channel + "_configured"];
+  by("manualFeishuForm").querySelector("button").disabled = !ready;
+  by("notifyResult").textContent = ready ? "消息将发送到已配置的" + channels[channel] + "群。" :
+    (config.version === 2 ? "请先配置" + channels[channel] + "群机器人。" : "请检查后端版本与连接。");
+}
+
+function renderConfig(data) {
+  config = data;
+  const enabled = data.version === 2;
+  for (const form of forms()) {
+    const channel = form.dataset.hook;
+    const ready = data[channel + "_configured"];
+    const message = {missing:"未配置", invalid:"地址格式不正确", unreadable:"配置文件读取失败", configured:"已保存 · 可发送测试"};
+    status(channel, enabled ? message[data[channel]] : "服务不可用或版本过旧，请重启后端");
+    form.querySelector("button[type=submit]").disabled = !enabled;
+    form.querySelector("[data-hook-test]").disabled = !enabled || !ready || !!form.querySelector("input").value;
   }
-  if (item.status === "failed") return result.reason || result.response || "发送失败";
-  return item.created_at;
+  for (const form of [els.botInlineForm,els.botChatForm]) {
+    if (!form) continue;
+    form.querySelector("button").disabled = !enabled;
+    const input = form.querySelector("input");
+    input.placeholder = enabled ? "/issue 任务、/code 开发需求、/status、/help" : "请先重启并连接新版后端";
+  }
+  updateSend();
 }
 
 export async function loadConnectorConfig() {
-  if (!els.connectorConfigState || !flowState.backendConnected) return;
-  try {
-    const response = await fetch("/api/connectors/config");
-    const config = await response.json();
-    els.connectorConfigState.textContent = config.feishu_configured ? "飞书已配置" : "未配置";
-    els.connectorConfigState.classList.toggle("configured", Boolean(config.feishu_configured));
-    if (config.feishu_configured && els.feishuWebhookInput) {
-      els.feishuWebhookInput.placeholder = "已保存飞书 Webhook，可直接发送测试";
-    }
-  } catch {
-    els.connectorConfigState.textContent = "配置读取失败";
-  }
+  const current = ++revision;
+  const data = await api("config").catch(() => ({}));
+  if (current === revision) renderConfig(data);
 }
 
-export async function saveConnectorConfig(event) {
-  event.preventDefault();
-  if (!flowState.backendConnected) {
-    addLog("后端未连接，无法保存飞书配置。", "System");
-    return;
+export function bindConnectors() {
+  by("goHooks").onclick = () => switchOpenWorldPanel("connectorsPanel");
+  by("goNotifications").onclick = () => switchOpenWorldPanel("notificationsPanel");
+  by("notifyChannel").onchange = updateSend;
+  for (const form of forms()) {
+    const channel = form.dataset.hook;
+    const input = form.querySelector("input");
+    const test = form.querySelector("[data-hook-test]");
+    input.oninput = () => {
+      test.disabled = !!input.value || !config[channel + "_configured"] || config.version !== 2;
+      if (input.value) status(channel,"保存后再测试新地址");
+    };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (config.version !== 2) return;
+      const value = input.value.trim();
+      if (!value) return;
+      const button = form.querySelector("button[type=submit]");
+      button.disabled = input.disabled = true;
+      ++revision;
+      try {
+        const data = await api("config", {[channel + "_webhook_url"]:value});
+        input.value = "";
+        by("notifyChannel").value = channel;
+        renderConfig(data);
+      } catch (error) { status(channel,error.message); }
+      finally { button.disabled = input.disabled = false; }
+    };
+    test.onclick = async () => {
+      test.disabled = input.disabled = true;
+      status(channel,"正在发送测试…");
+      try {
+        const result = await api("test-" + channel, {});
+        status(channel,deliveryProof(result));
+        loadOutbox();
+      } catch (error) { status(channel,error.message); }
+      finally { test.disabled = input.disabled = false; }
+    };
   }
-  const webhook = els.feishuWebhookInput?.value.trim() || "";
-  if (!webhook.startsWith("https://")) {
-    els.connectorConfigState.textContent = "请粘贴 https Webhook";
-    addLog("飞书 Webhook 格式不正确。", "System");
-    return;
-  }
-  const response = await fetch("/api/connectors/config", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ feishu_webhook_url: webhook }),
-  });
-  if (!response.ok) {
-    els.connectorConfigState.textContent = "保存失败";
-    addLog("飞书 Webhook 保存失败。", "System");
-    return;
-  }
-  els.feishuWebhookInput.value = "";
-  els.feishuWebhookInput.placeholder = "已保存飞书 Webhook，可直接发送测试";
-  els.connectorConfigState.textContent = "飞书已配置";
-  els.connectorConfigState.classList.add("configured");
-  addLog("飞书 Webhook 已保存。", "System");
+  by("manualFeishuForm").onsubmit = async event => {
+    event.preventDefault();
+    const picker = by("notifyChannel"), channel = picker.value;
+    const input = by("manualFeishuInput"), text = input.value.trim();
+    const submit = event.currentTarget.querySelector("button");
+    if (!text || submit.disabled || picker.disabled) return;
+    submit.disabled = picker.disabled = true;
+    by("notifyResult").textContent = "正在发送…";
+    try {
+      const result = await api("send-" + channel, {text});
+      by("notifyResult").textContent = channels[channel] + " · " + deliveryProof(result);
+      if (result.status === "sent" && input.value.trim() === text) input.value = "";
+      loadOutbox();
+    } catch (error) { by("notifyResult").textContent = error.message; }
+    finally { submit.disabled = picker.disabled = false; }
+  };
+  loadConnectorConfig();
 }
 
-export async function flushOutboxQueue() {
-  if (!flowState.backendConnected) {
-    addLog("后端未连接，无法发送通知队列。", "System");
-    return;
-  }
-  els.flushOutboxBtn.disabled = true;
-  els.flushOutboxBtn.textContent = "发送中";
-  try {
-    const response = await fetch("/api/connectors/flush-outbox", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ limit: 20 }),
-    });
-    const data = await response.json();
-    const sent = (data.results || []).filter((item) => item.status === "sent").length;
-    const dryRun = (data.results || []).filter((item) => item.status === "dry_run").length;
-    const failed = (data.results || []).filter((item) => item.status === "failed").length;
-    addLog(`通知队列已处理：sent ${sent} / dry-run ${dryRun} / failed ${failed}`, "System");
-    if ((data.processed || 0) === 0) addLog("通知队列为空。可以先点“发送测试”验证飞书。", "System");
-    if (sent > 0) addLog("飞书服务器已返回接收成功。", "System");
-    if (dryRun > 0) addLog("当前是 dry-run，没有真正发到飞书。", "System");
-    if (failed > 0) addLog("有通知发送失败，请查看通知队列的失败原因。", "System");
-    loadOutbox();
-  } catch {
-    addLog("通知队列发送失败。", "System");
-  } finally {
-    els.flushOutboxBtn.disabled = false;
-    els.flushOutboxBtn.textContent = "发送队列";
-  }
-}
-
-export async function sendFeishuTest() {
-  if (!flowState.backendConnected) {
-    addLog("后端未连接，无法发送飞书测试。", "System");
-    return;
-  }
-  els.testFeishuBtn.disabled = true;
-  els.testFeishuBtn.textContent = "测试中";
-  try {
-    const response = await fetch("/api/connectors/test-feishu", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: "QuantumFlow 飞书连接测试：如果你看到这条消息，说明机器人已收到。" }),
-    });
-    const result = await response.json();
-    if (result.status === "sent") {
-      addLog("飞书测试消息已发送，飞书服务器已接收。", "System");
-    } else if (result.status === "dry_run") {
-      addLog("飞书测试仍是 dry-run：请先保存真实 Webhook。", "System");
-    } else {
-      addLog(`飞书测试失败：${result.result?.reason || result.result?.response || "未知错误"}`, "System");
-    }
-    loadOutbox();
-  } catch {
-    addLog("飞书测试发送失败。", "System");
-  } finally {
-    els.testFeishuBtn.disabled = false;
-    els.testFeishuBtn.textContent = "发送测试";
-  }
-}
-
-export async function sendManualFeishu(event) {
-  event.preventDefault();
-  if (!flowState.backendConnected) {
-    addLog("后端未连接，无法手动发送飞书消息。", "System");
-    return;
-  }
-  const input = event.currentTarget.querySelector("input");
-  const text = input.value.trim();
-  if (!text) {
-    addLog("请输入要发送到飞书的内容。", "System");
-    return;
-  }
-  const button = event.currentTarget.querySelector("button");
-  button.disabled = true;
-  button.textContent = "发送中";
-  try {
-    const response = await fetch("/api/connectors/send-feishu", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text }),
-    });
-    const result = await response.json();
-    if (result.status === "sent") {
-      addLog("手动飞书消息已发送，飞书服务器已接收。", "System");
-      if (input.value.trim() === text) input.value = "";
-    } else if (result.status === "dry_run") {
-      addLog("手动飞书消息是 dry-run：请先保存真实 Webhook。", "System");
-    } else {
-      addLog(`手动飞书消息失败：${result.result?.reason || result.result?.response || "未知错误"}`, "System");
-    }
-    loadOutbox();
-  } catch {
-    addLog("手动飞书消息发送失败。", "System");
-  } finally {
-    button.disabled = false;
-    button.textContent = "发送";
-  }
-}
 
 export async function sendBotChat(event) {
   event.preventDefault();
+  if (config.version !== 2) return;
   if (!flowState.backendConnected) {
     addLog("后端未连接，无法进行 Bot 对话。", "System");
     return;
@@ -226,7 +193,7 @@ export async function sendBotChat(event) {
   const button = form.querySelector("button");
   button.disabled = true;
   button.textContent = "处理中";
-  appendBotChatItem("inbound", "你 / 飞书", text);
+  appendBotChatItem("inbound", "你 / 本地", text);
   input.value = "";
   try {
     const response = await fetch("/api/bot/chat", {

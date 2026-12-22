@@ -155,3 +155,43 @@
 #policyEditor #policySave,#reviewInspector [data-policy-open] {background:#163e43;color:#81f2db;border:1px solid #31756d;font-weight:600}
 :is(#teamRequest,#hubRequest,#workspaceTaskForm,#quickTaskForm) button.policyPick {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;padding:5px 9px;color:#83ebd1;background:#153337}
 #quickTaskForm button.policyPick {max-width:175px}
+
+#runtimeEnvironmentView .delivery-page {
+  display:grid; grid-template-rows:auto minmax(0,1fr); gap:16px;
+  padding:clamp(10px,1.5vw,24px); box-sizing:border-box; height:100%; min-height:0; font:14px/1.6 system-ui,sans-serif; color:#edf3ff;
+}
+#deliveryBar select {flex:1; min-width:0; text-overflow:ellipsis}
+#runtimeEnvironmentView .delivery-surface {
+  display:grid; min-height:0; overflow:auto; border:1px solid #233249; border-radius:16px;
+  background:radial-gradient(ellipse at 50% 0%,#112438,transparent 72%),#0d1422;
+}
+.delivery-summary {align-self:center; width:min(640px,90%); margin:32px auto; text-align:center}
+.delivery-summary h2 {font-size:clamp(21px,2vw,30px); line-height:1.4; margin:18px 0 8px; overflow-wrap:anywhere; text-wrap:balance}
+#runtimeProjectStatus {display:inline-block; color:#79e5ce; background:#143332; border-radius:30px; padding:4px 13px; font-size:13px}
+#runtimeProjectStatus[data-failed=true] {color:#ffbf99;background:#3b2923}
+#deliveryHint {margin:0 0 18px; color:#acbdd2}
+#deliveryActions {flex-wrap:wrap; justify-content:center}
+#deliveryActions :is(button,a) {background:#142235; color:#def; border-color:#324660}
+#deliveryActions :is(#runtimeProjectOpenBtn,#runtimeProjectFixBtn) {background:#71e2ca;color:#0a2526; font-weight:600}
+#runtimeEnvironmentView :is(button,a,summary):hover {filter:brightness(1.2)}
+#deliveryLog {margin-top:12px;color:#9db2ce;font-size:13px}
+#deliveryLog summary {cursor:pointer}
+#runtimeProjectOutput {text-align:left; max-height:24vh; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; user-select:text; padding:16px; background:#080f1a; border-radius:10px}
+#runtimeEnvironmentView [hidden] {display:none!important}
+#runtimeEnvironmentView .delivery-surface.live {grid-template-rows:auto minmax(260px,1fr)}
+.live .delivery-summary {margin:0; width:100%; padding:6px 16px; display:flex; gap:12px; align-items:center; flex-wrap:wrap}
+.live .delivery-summary :is(h2,p) {display:none}
+.live #deliveryActions {margin-left:auto}
+.live #deliveryLog {margin:0}
+.live #deliveryLog[open] {width:100%}
+#runtimeEnvironmentView #runtimeProjectFrame {width:100%; height:100%; border:0; background:white;display:block}
+@media(max-width:720px) {
+  #deliveryBar {flex-wrap:wrap; justify-content:space-between}
+  #deliveryBar select {order:3; flex-basis:100%}
+  .live #deliveryActions {margin:0}
+}
+
+:is(#workRoles,#deskRoles) article.needs-attention {border-color:#865d36;background:#201e23}
+:is(#workRoles,#deskRoles) .needs-attention > p {color:#f5ce9f;white-space:pre-wrap;user-select:text}
+:is(#workRoles,#deskRoles) .needs-attention header {flex-wrap:wrap}
+:is(#workRoles,#deskRoles) .needs-attention [data-edit-request] {margin-left:auto;color:#ffe0ba;background:#493224;padding:5px 10px;border:1px solid #805936}

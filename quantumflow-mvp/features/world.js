@@ -1,9 +1,9 @@
 import { flowState, openWorldRepos, workspaceTasks } from "./state.js";
 import { els } from "./dom.js";
-import { renderWorkspace, renderPublicChat, renderPublicWorldOnline, switchAdminPanel } from "./admin.js";
+import { renderWorkspace, renderPublicChat, renderPublicWorldOnline } from "./admin.js";
 import { switchView } from "./navigation.js";
 import { loadBotMessages, loadOutbox, loadPatchHistory, loadTaskLogs, loadIssues } from "./activity.js";
-import { closeAllToolWindows } from "./connectors.js";
+import { closeAllToolWindows, loadConnectorConfig } from "./connectors.js";
 import { loadProjectRooms } from "./rooms.js";
 import { openDeliveryRuntimeEnvironment } from "./preview.js";
 import { submitQuickTask } from "./tools.js";
@@ -115,6 +115,7 @@ export function switchOpenWorldPanel(panelId) {
   });
   if (panelId === "recordsPanel") loadPatchHistory();
   if (panelId === "taskLogsPanel") loadTaskLogs();
+  if (["connectorsPanel","notificationsPanel","botPanel"].includes(panelId)) loadConnectorConfig();
   if (panelId === "notificationsPanel") loadOutbox();
   if (panelId === "botPanel") loadBotMessages();
   if (panelId === "publicChatPanel") renderPublicChat();
@@ -134,17 +135,4 @@ export function switchOpenSourcePanel(panelId = "oswDashboardPanel") {
   if (target === "oswJoinProjectPanel") loadProjectRooms();
   if (target === "oswIssuesPanel") loadIssues().then(renderHub);
   renderHub();
-}
-
-export function openRuntimeFeature(button) {
-  const targetView = button.dataset.runtimeOpenView || "warRoom";
-  const worldPanel = button.dataset.runtimeWorldPanel;
-  const oswPanel = button.dataset.runtimeOswPanel;
-  const adminPanel = button.dataset.runtimeAdminPanel;
-  switchView(targetView);
-  window.setTimeout(() => {
-    if (worldPanel) switchOpenWorldPanel(worldPanel);
-    if (oswPanel) switchOpenSourcePanel(oswPanel);
-    if (adminPanel) switchAdminPanel(adminPanel);
-  }, 0);
 }

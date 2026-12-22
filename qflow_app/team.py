@@ -157,6 +157,8 @@ async def execute_collaborative_dev_task(
         context += "\n本轮职责：" + assignments[role]
         if role == "reviewer" and "reviewer" in inputs:
             context += " 对照上次退回意见复核当前版本，未解决时继续退回。"
+        if step == "qa_started" and "tester" in inputs:
+            context += " 保留前一版已覆盖的业务和边界条件，补充回归用例，不得通过弱化断言来适配实现。"
         if step == "revision":
             context += " 根据 reviewer 的意见修正自己的上版文件，返回完整新版本。"
         loop = loops[role]
@@ -235,15 +237,19 @@ async def execute_collaborative_dev_task(
         if not is_current():
             return
         owner = ""
-        for attempt in range(2):
+        # One correction per owner, at most two distinct owners per delivery.
+        revised = set()
+        while True:
             if owner != "tester":
-                await produce("tester", "读取实现 → 编写测试用例", implementation, "qa_started")
+                previous = ["tester"] if "tester" in artifacts else []
+                await produce("tester", "保留已有回归用例，核对最新实现" if previous else "读取实现 → 编写测试用例",
+                              implementation + previous, "qa_started")
                 if not is_current():
                     return
             await produce(
                 "reviewer",
-                "复审修订版与测试" if attempt else "核对规范、契约、实现与用例",
-                implementation + ["tester"] + (["reviewer"] if attempt else []),
+                "复审修订版与测试" if revised else "核对规范、契约、实现与用例",
+                implementation + ["tester"] + (["reviewer"] if revised else []),
                 "review_arbitration",
             )
             if not is_current():
@@ -260,9 +266,10 @@ async def execute_collaborative_dev_task(
             details = review["code_text"].splitlines()[1:]
             reason = " ".join([line for line in details if " FAIL" in line] or details).strip()[:240]
             note("reviewer", "review_returned", f"退回 {owner}：{reason}")
-            if attempt or not reason:
+            if not reason or owner in revised or len(revised) >= 2:
                 await block(f"审查未通过：{owner} · {reason or '缺少修改依据'}")
                 return
+            revised.add(owner)
             runtime.agents["reviewer"].status = AgentStatus.IDLE
             runtime.agents["reviewer"].activity = "等待返工 → 复审"
             if owner != "tester":

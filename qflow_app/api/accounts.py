@@ -1,21 +1,32 @@
 from __future__ import annotations
 
 import hashlib
+from qflow_app.verification import transport
 import hmac
+import os
 import re
 import secrets
 import sqlite3
 from datetime import datetime, timedelta
 from typing import Any, Dict, List
 
-from fastapi import Body, FastAPI, Header, HTTPException
+from fastapi import Body, FastAPI, Header, HTTPException, Request
 
 
 def register(app: FastAPI, *, broadcast, store) -> None:
     from .google_login import google_routes
 
+    @app.get("/api/auth/methods")
+    async def auth_methods(request: Request) -> Dict[str, bool]:
+        return {
+            "local": True,
+            "key": bool(request.client and request.client.host in {"127.0.0.1", "::1"}),
+            "google": bool(os.getenv("QF_GOOGLE_CLIENT_ID") and os.getenv("QF_GOOGLE_CLIENT_SECRET")),
+        }
+
+    @app.post("/api/auth/request-code")
     @app.post("/api/auth/send-code")
-    async def auth_send_code(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
+    def auth_send_code(request: Request, payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
         target = normalize_auth_target(str(payload.get("target") or ""))
         channel = str(payload.get("channel") or infer_auth_channel(target)).strip().lower()
         purpose = str(payload.get("purpose") or "register").strip().lower()
@@ -25,22 +36,28 @@ def register(app: FastAPI, *, broadcast, store) -> None:
             raise HTTPException(status_code=400, detail="Unsupported verification purpose.")
         if not valid_auth_target(target, channel):
             raise HTTPException(status_code=400, detail="Invalid verification target.")
-        code = f"{secrets.randbelow(900000) + 100000}"
-        expires_at = (datetime.now() + timedelta(minutes=10)).isoformat(timespec="seconds")
-        store.create_verification_code(
-            target, channel, purpose, code_hash=hash_secret(code), expires_at=expires_at
-        )
-        store.record_task_log(
-            None, "auth", "Auth Service", "verification_code_created", target, f"{channel}:{purpose}"
-        )
-        return {
-            "ok": True,
-            "channel": channel,
-            "target": mask_auth_target(target, channel),
-            "expires_at": expires_at,
-            "dev_code": code,
-            "note": "Beta mode returns dev_code. Replace this with SMS/email delivery before public launch.",
-        }
+        if channel == "phone" and not re.fullmatch(r"1[3-9][0-9]{9}", target):
+            raise HTTPException(400, "请输入中国大陆 11 位手机号。")
+        if channel == "email" and not re.fullmatch(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+[.][A-Za-z]{2,}", target):
+            raise HTTPException(400, "邮箱格式不正确。")
+        send = transport(channel, purpose)
+        user = store.user_for_contact(target)
+        if purpose == "reset_password" and not user:
+            raise HTTPException(400, "请填写账号已绑定的手机号或邮箱。")
+        if purpose == "register" and user:
+            raise HTTPException(409, "此联系方式已注册，请登录或找回密码。")
+        requester = hash_secret(request.client.host if request.client else "local")
+        row_id = store.reserve_code(target, channel, purpose, requester)
+        if row_id is None:
+            raise HTTPException(429, "请求过于频繁，请稍后再试。", headers={"Retry-After": "60"})
+        code = str(secrets.randbelow(900000) + 100000)
+        try:
+            send(target, code)
+        except Exception:
+            raise HTTPException(502, "服务商未确认受理，请检查发送配置，稍后重试。") from None
+        store.activate_code(row_id, hash_password(code))
+        return {"ok": True, "channel": channel, "target": mask_auth_target(target, channel),
+                "expires_in": 300, "retry_after": 60}
 
     @app.post("/api/auth/register")
     async def auth_register(payload: Dict[str, Any] = Body(...)) -> Dict[str, Any]:
@@ -50,6 +67,8 @@ def register(app: FastAPI, *, broadcast, store) -> None:
         code = str(payload.get("code") or "").strip()
         email = normalize_auth_target(str(payload.get("email") or ""))
         phone = normalize_auth_target(str(payload.get("phone") or ""))
+        if email and phone:
+            raise HTTPException(400, "请只提交已验证的联系方式。")
         target = email or phone
         channel = "email" if email else "phone"
         if not username:
@@ -112,11 +131,11 @@ def register(app: FastAPI, *, broadcast, store) -> None:
         if len(new_password) < 6:
             raise HTTPException(status_code=400, detail="Password must be at least 6 characters.")
         verify_auth_code(target, "reset_password", code)
-        user = store.find_user_by_account(target)
+        user = store.user_for_contact(target)
         if not user:
             raise HTTPException(status_code=404, detail="User not found.")
         updated = store.update_user_password(int(user["id"]), hash_password(new_password))
-        store.record_task_log(None, "auth", "Auth Service", "password_reset", target, "password updated")
+        store.record_task_log(None, "auth", "Auth Service", "password_reset", mask_auth_target(target, infer_auth_channel(target)), "password updated")
         return {"ok": True, "user": updated}
 
     @app.post("/api/auth/profile")
@@ -194,16 +213,8 @@ def register(app: FastAPI, *, broadcast, store) -> None:
             return False
 
     def verify_auth_code(target: str, purpose: str, code: str) -> None:
-        record = store.latest_verification_code(target, purpose)
-        if not record:
-            raise HTTPException(status_code=400, detail="Verification code not found.")
-        if record.get("used_at"):
-            raise HTTPException(status_code=400, detail="Verification code already used.")
-        if datetime.fromisoformat(str(record["expires_at"])) < datetime.now():
-            raise HTTPException(status_code=400, detail="Verification code expired.")
-        if not hmac.compare_digest(str(record["code_hash"]), hash_secret(code)):
-            raise HTTPException(status_code=400, detail="Invalid verification code.")
-        store.mark_verification_code_used(int(record["id"]))
+        if not re.fullmatch("[0-9]{6}", code) or not store.consume_code(target, purpose, code, verify_password):
+            raise HTTPException(400, "验证码错误、过期或已使用，请重新获取。")
 
     def create_user_session(user_id: int) -> str:
         token = secrets.token_urlsafe(32)

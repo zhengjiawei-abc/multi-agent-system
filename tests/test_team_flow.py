@@ -46,7 +46,7 @@ def team(monkeypatch, tmp_path):
                 return next(verdicts, "PASS\nChecked.")
             return {
                 "master": "shared_contract",
-                "frontend": "const ui_marker = 1;",
+                "frontend": f"const ui_marker = {len(prompts[role])};",
                 "backend": f"api_marker = {len(prompts[role])}",
                 "tester": '@@file tests/browser.json\n[["click","button"],["contains","body","Saved"]]\n@@file tests/test_smoke.py\n' + "def test_marker():\n    r = client.post('/items')\n    assert r.status_code == 200\n    assert r.json()",
             }[role]
@@ -201,3 +201,26 @@ def test_homepage_404_fails_verification(tmp_path):
     report = ProjectVerifier(Workspace(tmp_path)).verify(tmp_path)
     assert not report.ok
     assert any(s.name == "python.fastapi-smoke" and s.status == "failed" for s in report.steps)
+
+def test_second_owner_gets_actionable_handoff(team):
+    run, prompts, package = team
+    task = run("REVISE backend\nmissing limit", "REVISE frontend\nshow limit", "PASS\nBoth addressed")
+    assert task.status == server.TaskStatus.DONE
+    assert len(prompts["frontend"]) == len(prompts["backend"]) == 2
+    assert "api_marker = 2" in prompts["frontend"][1]
+    assert "show limit" in prompts["frontend"][1]
+    assert len(prompts["tester"]) == len(prompts["reviewer"]) == 3
+    assert "ui_marker = 2" in prompts["tester"][2]
+    assert "ui_marker = 2" in prompts["reviewer"][2]
+    package.assert_called_once()
+
+
+def test_revision_budget_blocks_third_owner(team):
+    run, prompts, package = team
+    task = run("REVISE tester\ncover limit", "REVISE backend\nmissing limit", "REVISE frontend\nshow limit")
+    assert task.status == server.TaskStatus.BLOCKED
+    assert len(prompts["reviewer"]) == 3
+    assert len(prompts["frontend"]) == 1
+    assert "cover limit" in prompts["tester"][1]
+    assert "test_marker" in prompts["tester"][2]
+    package.assert_not_called()

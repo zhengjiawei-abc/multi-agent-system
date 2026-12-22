@@ -4,21 +4,21 @@ import { flowState } from "/static/features/state.js";
 import { els } from "/static/features/dom.js";
 import { logout, openProfileEditor, restoreAuthSession, sendAuthCode, showAuthView, submitForgotPassword, submitLogin, submitProfile, submitRegister, switchProfileTab } from "/static/features/identity.js";
 import { closeAgentQuickPanel, closeCoderStudio, deliverMasterTask, dispatchReviewerTask, findWorkflowTask, openReviewerDispatchPanel, openSelectedAgentEditor } from "/static/features/agents.js";
-import { openDeliveryRuntimeEnvironment, getActiveRuntimeDelivery, openProjectDeliveryRuntime, openRuntimeRepoInCode, previewRuntimeRepo, renderRuntimeRepoTester, requestProjectDeliveryFix, setActiveRuntimeRepo, testProjectDelivery, testRuntimeRepo } from "/static/features/preview.js";
-import { bindHub, handleOpenSourceClick, switchOpenSourcePanel, openRuntimeFeature, switchOpenWorldPanel } from "/static/features/world.js";
+import { openDeliveryRuntimeEnvironment, getActiveRuntimeDelivery, openProjectDeliveryRuntime, requestProjectDeliveryFix, testProjectDelivery } from "/static/features/preview.js";
+import { bindHub, handleOpenSourceClick, switchOpenSourcePanel, switchOpenWorldPanel } from "/static/features/world.js";
 import { selectAutoAgent, syncGitRepository } from "/static/features/editor.js";
 import { ensureCodexAdminPresence } from "/static/features/chat.js";
 import { bindStandards, openStandards } from "/static/features/standards.js";
 import { addLog, agentById } from "/static/features/dashboard.js";
 import { runTask, streamCodeLines } from "/static/features/offline-workflow.js";
 import { clearTaskQueue, resetAll } from "/static/features/queue.js";
-import { openRuntimeToolsWindow, runCliTool, runOcrTool, runVerifyTool, runYoloTool, submitQuickTask } from "/static/features/tools.js";
+import { submitQuickTask } from "/static/features/tools.js";
 import { acceptMasterHandoff, closeMasterHandoffDialog, closeRequirementDrawer, openRequirementDrawer, readRequirementFile, submitRequirementReader, toggleMasterHandoffWorker } from "/static/features/handoff.js";
 import { connectBackend, saveRemoteRelay } from "/static/features/connection.js";
 import { renderAll, switchView } from "/static/features/navigation.js";
 import { addAdminApi, addAdminMember, renderAdminChat, renderOnlineCollaborators, scheduleAdminUserLookup, sendAdminChat, sendPublicChat, submitWorkspaceTask, switchAdminPanel, syncPermissionPicker } from "/static/features/admin.js";
 import { createOpenSourceProjectRoom, createProjectRoom, joinOpenSourceProject, joinProjectRoom, openProjectRoom, saveRoomDoc, submitRoomMessage } from "/static/features/rooms.js";
-import { closeBotChatWindow, closeToolWindow, flushOutboxQueue, openBotChatWindow, openToolWindow, saveConnectorConfig, sendBotChat, sendFeishuTest, sendManualFeishu } from "/static/features/connectors.js";
+import { closeBotChatWindow, closeToolWindow, bindConnectors, openBotChatWindow, openToolWindow, sendBotChat } from "/static/features/connectors.js";
 import { setupDesktopChrome, syncBrowserProjectStateToDatabase, watchAppVersion } from "/static/features/desktop.js";
 import { bindTrace } from "/static/features/trace.js";
 
@@ -48,49 +48,17 @@ els.pauseBtn.addEventListener("click", () => {
   addLog(flowState.paused ? "调度已暂停。" : "调度已继续。", "System");
 });
 els.runtimeProjectTestBtn?.addEventListener("click", () => testProjectDelivery(getActiveRuntimeDelivery()?.id));
-els.runtimeProjectOpenBtn?.addEventListener("click", () => openProjectDeliveryRuntime(getActiveRuntimeDelivery()?.id));
+els.runtimeProjectOpenBtn?.addEventListener("click", () => openProjectDeliveryRuntime(getActiveRuntimeDelivery()?.id, { openExternal: false }));
 els.runtimeProjectFixBtn?.addEventListener("click", () => requestProjectDeliveryFix(getActiveRuntimeDelivery()?.id));
-els.runtimeRepoSelect?.addEventListener("change", () => {
-  setActiveRuntimeRepo(els.runtimeRepoSelect.value);
-  renderRuntimeRepoTester();
-});
-els.runtimeRepoTestBtn?.addEventListener("click", () => testRuntimeRepo(els.runtimeRepoSelect?.value));
-els.runtimeRepoPreviewBtn?.addEventListener("click", () => previewRuntimeRepo(els.runtimeRepoSelect?.value));
-els.runtimeRepoOpenCodeBtn?.addEventListener("click", openRuntimeRepoInCode);
 els.runtimePreviewRefreshBtn?.addEventListener("click", () => {
   const url = els.runtimeProjectFrame?.src || "";
   if (!url) return;
   els.runtimeProjectFrame.src = url;
 });
-els.runtimeProjectFrame?.addEventListener("load", () => {
-  try {
-    const doc = els.runtimeProjectFrame.contentDocument;
-    const labels = { pending: "等待", active: "进行中", blocked: "阻塞", done: "完成", normal: "普通", high: "高", urgent: "紧急" };
-    doc?.querySelectorAll("button, small").forEach((node) => {
-      Object.entries(labels).forEach(([from, to]) => {
-        node.textContent = String(node.textContent || "").replace(new RegExp(`\\b${from}\\b`, "g"), to);
-      });
-    });
-  } catch {
-    // Cross-origin previews cannot be patched; generated local projects are same-origin.
-  }
-});
 els.quickTaskForm?.addEventListener("submit", (event) => {
   event.preventDefault();
   submitQuickTask(els.quickTaskInput?.value, { clearInput: true, form: els.quickTaskForm });
 });
-document.querySelectorAll("[data-quick-task-prompt]").forEach((button) => {
-  button.addEventListener("click", () => {
-    if (!els.quickTaskInput) return;
-    els.quickTaskInput.value = button.dataset.quickTaskPrompt || "";
-    els.quickTaskInput.focus();
-  });
-});
-els.runtimeToolsBtn?.addEventListener("click", openRuntimeToolsWindow);
-els.cliToolForm?.addEventListener("submit", runCliTool);
-els.verifyToolForm?.addEventListener("submit", runVerifyTool);
-els.ocrToolForm?.addEventListener("submit", runOcrTool);
-els.yoloToolForm?.addEventListener("submit", runYoloTool);
 els.clearTasksBtn?.addEventListener("click", clearTaskQueue);
 els.issueDescribeBtn?.addEventListener("click", describeIssueFromKeywords);
 els.issueCreateForm?.addEventListener("submit", submitManualIssue);
@@ -108,10 +76,7 @@ document.querySelectorAll(".repo-search").forEach((input) => {
     renderCommunity();
   });
 });
-els.connectorConfigForm?.addEventListener("submit", saveConnectorConfig);
-els.flushOutboxBtn?.addEventListener("click", flushOutboxQueue);
-els.testFeishuBtn?.addEventListener("click", sendFeishuTest);
-document.querySelectorAll("#manualFeishuForm, #floatingFeishuForm").forEach(form => form.addEventListener("submit", sendManualFeishu));
+bindConnectors();
 els.gitSyncForm?.addEventListener("submit", syncGitRepository);
 els.botChatForm?.addEventListener("submit", sendBotChat);
 els.botInlineForm?.addEventListener("submit", sendBotChat);
@@ -224,9 +189,6 @@ els.communityView?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-world-panel-target]");
   if (!button || !els.communityView.contains(button)) return;
   switchOpenWorldPanel(button.dataset.worldPanelTarget);
-});
-document.querySelectorAll("[data-runtime-open-view]").forEach((button) => {
-  button.addEventListener("click", () => openRuntimeFeature(button));
 });
 els.openSourceWorldView?.addEventListener("click", handleOpenSourceClick);
 document.querySelectorAll("[data-window]").forEach((button) => {

@@ -300,9 +300,67 @@ body.open-source-mode .osw-compose textarea {
 /* Final admin permission layout: button chips, no native checkbox, no vertical labels. */
 
 body.admin-mode #adminMemberForm.admin-inline-form {
-  grid-template-columns: minmax(220px, 1fr) 160px minmax(240px, 0.7fr) 86px !important;
-  align-items: start !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  container-type: inline-size;
+  gap: 12px;
+  min-width: 0;
 }
+
+#adminMemberForm .member-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@container (max-width: 885px) {
+  #adminMemberForm .member-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 435px) {
+  #adminMemberForm .member-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+#adminMemberForm label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  color: #bccbe8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#adminMemberForm :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#adminMemberForm select { appearance: auto; }
+#adminMemberForm .admin-user-lookup { display: block; }
+#adminMemberLookupState[role="status"] {
+  display: block;
+  min-height: 20px;
+  padding: 0;
+  border: none;
+  background: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+
+#adminMemberForm .member-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid #293451;
+  padding-top: 14px;
+}
+
+#adminMemberForm .admin-permission-picker { min-width: 0; font-size: 13px; }
+#adminMemberForm [aria-pressed="true"]::before { content: "✓ "; }
+#adminMemberForm [type="submit"] { width: auto; padding: 0 24px; margin-left: auto; }
+#adminMemberForm [type="submit"]:disabled { opacity: .55; cursor: not-allowed; }
 
 body.admin-mode .admin-permission-picker {
   grid-column: 1 / -1 !important;

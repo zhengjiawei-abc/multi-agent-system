@@ -34,13 +34,21 @@
               </g>
             </svg>
             <h1>欢迎使用 QuantumFlow</h1>
-            <div class="entry-actions">
-            <button id="googleStart" type="button"><b aria-hidden="true">G</b>使用 Google 账号继续</button>
+            <div class="entry-actions" hidden>
+            <button id="googleStart" disabled hidden type="button"><b aria-hidden="true">G</b>使用 Google 账号继续</button>
+            <a id="googleContinue" hidden target="_blank" rel="noopener noreferrer">浏览器没有打开？继续 Google 授权 ↗</a>
             <form id="googleConfirm" hidden>
               <input id="googlePin" placeholder="浏览器中的一次性确认码" required autocomplete="off" aria-label="Google 登录确认码">
               <button>确认</button>
             </form>
-            <button id="keyStart" type="button">使用 API Key 继续</button>
+            <button id="keyStart" disabled hidden type="button">使用 API Key 继续</button>
+            <details id="googleSetup" hidden>
+              <summary>如何启用 Google 登录？</summary>
+              <p>请在后端配置 Google OAuth 客户端 ID 和密钥，重启后重新检测。使用模型 API Key 无需配置 Google 登录。</p>
+              <p>本机默认回调地址</p>
+              <code>http://127.0.0.1:8765/api/auth/google/callback</code>
+              <button type="button" id="googleRecheck">重新检测</button>
+            </details>
             </div>
             <button type="button" id="localStart" aria-controls="localLogin">使用本地账号登录或注册</button>
             <div id="localLogin" hidden>
@@ -67,7 +75,7 @@
               <label><span>显示名称</span><input id="registerDisplayName" type="text" autocomplete="name" /></label>
               <label><span>邮箱或手机号</span><input id="registerTarget" type="text" autocomplete="email" /></label>
               <div class="auth-code-row">
-                <input id="registerCode" type="text" placeholder="验证码" />
+                <input id="registerCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码" required />
                 <button type="button" id="sendRegisterCodeBtn">发送验证码</button>
               </div>
               <label><span>密码</span><input id="registerPassword" type="password" autocomplete="new-password" /></label>
@@ -81,7 +89,7 @@
             <form class="auth-form" id="forgotForm">
               <label><span>邮箱或手机号</span><input id="forgotTarget" type="text" /></label>
               <div class="auth-code-row">
-                <input id="forgotCode" type="text" placeholder="验证码" />
+                <input id="forgotCode" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码" required />
                 <button type="button" id="sendForgotCodeBtn">发送验证码</button>
               </div>
               <label><span>新密码</span><input id="forgotPassword" type="password" autocomplete="new-password" /></label>
@@ -90,6 +98,7 @@
             <div class="auth-links"><button type="button" data-auth-view="login">返回登录</button></div>
           </article>
         </div>
+        <div id="serviceNotice" hidden role="status"><span id="methodMessage"></span><button type="button" id="retryMethods">重新检测</button></div>
         <div role="status" class="auth-status" id="authStatus"></div>
       </div>
     </section>
@@ -167,7 +176,6 @@
             <button class="tab-button" data-view="community">代码协作</button>
             <button class="tab-button" data-view="openSourceWorld">协作空间</button>
             <button class="tab-button locked" data-view="developerAdmin">开发者管理中心</button>
-            <button class="tab-button runtime-tools-tab" id="runtimeToolsBtn" type="button">执行台</button>
             <button class="user-chip" id="authUserBtn" type="button">登录 / 注册</button>
             <button class="icon-button" id="pauseBtn" title="暂停/继续">⏸</button>
           </div>
@@ -194,15 +202,7 @@
             </div>
             <form class="quick-task-form" id="quickTaskForm">
               <textarea id="quickTaskInput" rows="2" placeholder="描述你要完成的业务、页面、接口或修复目标"></textarea>
-              <div class="quick-task-controls">
-                <div class="quick-task-presets" aria-label="任务模板"><button class="policyPick" data-policy-open type="button">规范 · 通用工程</button>
-                  <button type="button" data-quick-task-prompt="开发一个可运行的客户管理 Web 应用，包含列表、筛选、新增、状态更新和自动测试">Web 应用</button>
-                  <button type="button" data-quick-task-prompt="开发一个可运行的 FastAPI 业务接口项目，包含数据模型、CRUD、健康检查和 pytest 测试">API 服务</button>
-                  <button type="button" data-quick-task-prompt="开发一个图片视觉服务，支持上传图片、OpenCV 图像检查、OCR 文字识别和 YOLO 目标检测">视觉服务</button>
-                  <button type="button" data-quick-task-prompt="检查当前工程能否运行，执行构建和测试，自动定位失败原因并修复">运行验证</button>
-                </div>
-                <button class="quick-task-submit" type="submit">创建并执行</button>
-              </div>
+              <button class="quick-task-submit" type="submit">创建并执行</button>
             </form>
           </section>
 
@@ -275,101 +275,31 @@
         </section>
 
         <section class="runtime-environment-view view-panel" id="runtimeEnvironmentView" hidden>
-          <div class="runtime-cockpit">
-            <header class="runtime-cockpit-head">
-              <div>
-                <div id="deliveryBar">
-                  <button type="button" id="returnTeam">← 协作看板</button>
-                  <select aria-label="选择交付项目" id="deliveryChoice"></select>
-                  <button type="button" id="returnCode">代码与评审</button>
+          <div class="delivery-page">
+            <div id="deliveryBar">
+              <button type="button" id="returnTeam">← 协作看板</button>
+              <select aria-label="选择交付项目" id="deliveryChoice"></select>
+              <button type="button" id="returnCode">代码与评审</button>
+            </div>
+            <main class="delivery-surface">
+              <section class="delivery-summary">
+                <span id="runtimeProjectStatus" role="status"></span>
+                <h2 id="runtimeProjectTitle"></h2>
+                <p id="deliveryHint"></p>
+                <div id="deliveryActions">
+                  <button type="button" id="runtimeProjectFixBtn" hidden>交给 Agent 修复</button>
+                  <button type="button" id="runtimeProjectOpenBtn" hidden>启动预览</button>
+                  <button type="button" id="runtimePreviewRefreshBtn" hidden>刷新预览</button>
+                  <button type="button" id="runtimeProjectTestBtn" hidden>验证项目</button>
+                  <a id="deliveryDownload" download hidden>下载交付包</a>
                 </div>
-              </div>
-              <div class="runtime-cockpit-status">
-                <b id="runtimeProjectStatus">等待项目交付</b>
-                <strong id="runtimeQueueMetric">0</strong>
-                <span>队列 pending / active</span>
-              </div>
-            </header>
-
-            <section class="runtime-cockpit-body">
-              <div class="runtime-floating-actions">
-                <div class="runtime-nav-actions">
-                  <button type="button" data-runtime-open-view="warRoom">团队协作</button>
-                  <button type="button" data-runtime-open-view="community" data-runtime-world-panel="codePanel">代码协作</button>
-                  <button type="button" data-runtime-open-view="community" data-runtime-world-panel="issuesPanel">需求 / Issue</button>
-                  <button type="button" data-runtime-open-view="developerAdmin" data-runtime-admin-panel="adminOverviewPanel">开发者管理</button>
-                  <button type="button" data-runtime-open-view="community" data-runtime-world-panel="connectorsPanel">Connector</button>
-                  <button type="button" data-runtime-open-view="community" data-runtime-world-panel="botPanel">飞书 Bot</button>
-                  <button type="button" data-runtime-open-view="openSourceWorld" data-runtime-osw-panel="oswReposPanel">开源仓库</button>
-                  <button type="button" data-runtime-open-view="openSourceWorld" data-runtime-osw-panel="oswAuditPanel">Agent 审计</button>
-                  <button type="button" data-runtime-open-view="developerAdmin" data-runtime-admin-panel="adminApiPanel">API Registry</button>
-                  <button type="button" data-runtime-open-view="developerAdmin" data-runtime-admin-panel="adminPermissionPanel">成员权限</button>
-                  <button type="button" data-runtime-open-view="profile">用户 / 项目</button>
-                  <button type="button" data-runtime-open-view="developerAdmin" data-runtime-admin-panel="adminChatPanel">Codex 群聊</button>
-                </div>
-              </div>
-              <main class="runtime-live-surface">
-                <div class="runtime-live-toolbar">
-                  <div class="runtime-live-dots"><b></b><b></b><b></b></div>
-                  <div class="runtime-live-address" id="runtimePreviewAddress">等待项目 Web UI 启动</div>
-                  <button type="button" id="runtimePreviewRefreshBtn">刷新</button>
-                </div>
-                <div class="runtime-live-frame">
-                  <iframe id="runtimeProjectFrame" title="项目网页预览" loading="lazy"></iframe>
-                  <div class="runtime-live-empty" id="runtimePreviewEmpty">
-                    <span>Project Web UI</span>
-                    <strong>打开项目网页后会显示在这里</strong>
-                    <p>下方点击“打开项目网页”启动本地服务；预览区用于检查页面布局、交互和运行报错。</p>
-                  </div>
-                </div>
-              </main>
-
-              <aside class="runtime-control-dock">
-                <section class="runtime-project-summary">
-                  <span>Current Project</span>
-                  <h3 id="runtimeProjectTitle">暂无可运行项目</h3>
-                  <p id="runtimeProjectOutput">项目交付完成后，这里会联动测试运行环境、打开网页界面，并把失败日志送回 Agent 纠错。</p>
-                </section>
-
-                <section class="runtime-repo-test-panel">
-                  <div class="runtime-repo-test-head">
-                    <span>仓库测试运行</span>
-                    <strong>从仓库选择项目</strong>
-                  </div>
-                  <label>
-                    <span>项目仓库</span>
-                    <select id="runtimeRepoSelect"></select>
-                  </label>
-                  <div class="runtime-repo-test-actions">
-                    <button type="button" id="runtimeRepoTestBtn">检查入口</button>
-                    <button type="button" id="runtimeRepoPreviewBtn">运行预览</button>
-                    <button type="button" id="runtimeRepoOpenCodeBtn">打开代码</button>
-                  </div>
-                  <div class="runtime-repo-test-output" id="runtimeRepoTestOutput">选择仓库后可检查运行入口、测试文件、README 和编码问题。</div>
-                </section>
-
-                <section class="runtime-action-stack">
-                  <button type="button" data-runtime-open-view="warRoom">调度任务</button>
-                  <button type="button" data-runtime-open-view="community" data-runtime-world-panel="codePanel">进入代码区</button>
-                  <button type="button" data-runtime-open-view="openSourceWorld" data-runtime-osw-panel="oswDashboardPanel">开源仪表盘</button>
-                </section>
-
-                <section class="runtime-mini-nav">
-                  <span>Quick Switch</span>
-                  <button type="button" data-runtime-open-view="community" data-runtime-world-panel="connectorsPanel">外部接入</button>
-                  <button type="button" data-runtime-open-view="community" data-runtime-world-panel="botPanel">Bot 会话</button>
-                  <button type="button" data-runtime-open-view="developerAdmin" data-runtime-admin-panel="adminPermissionPanel">权限</button>
-                  <button type="button" data-runtime-open-view="developerAdmin" data-runtime-admin-panel="adminChatPanel">协作者</button>
-                </section>
-              </aside>
-            </section>
-
-            <footer class="runtime-cockpit-foot" id="deliveryActions">
-              <button type="button" id="runtimeProjectTestBtn" disabled>重新验证</button>
-              <button type="button" id="runtimeProjectOpenBtn" disabled>打开项目网页</button>
-              <a id="deliveryDownload" hidden>下载交付包 ↓</a>
-              <output id="deliveryResult"></output>
-            </footer>
+                <details id="deliveryLog" hidden>
+                  <summary>查看详细日志</summary>
+                  <pre id="runtimeProjectOutput"></pre>
+                </details>
+              </section>
+              <iframe id="runtimeProjectFrame" title="当前交付项目预览" hidden></iframe>
+            </main>
           </div>
         </section>
 
@@ -404,7 +334,7 @@
               </section>
 
               <section class="qf-flow">
-                <article><b>01</b><strong>入口</strong><span>企业微信 / 飞书 / 抖音 / 微信客服</span></article>
+                <article><b>01</b><strong>入口</strong><span>企业微信 / 飞书</span></article>
                 <i></i>
                 <article><b>02</b><strong>任务</strong><span>消息转 Issue 与 InboundTask</span></article>
                 <i></i>
@@ -421,13 +351,8 @@
                   <div class="issue-strip" id="communityIssues"></div>
                 </div>
                 <div class="qf-connector-panel">
-                  <div class="qf-panel-head"><h3>Connector 状态</h3><span>入口健康</span></div>
-                  <div class="connector-grid">
-                    <div><strong>企业微信</strong><span>connected</span></div>
-                    <div><strong>飞书</strong><span>challenge ok</span></div>
-                    <div><strong>抖音</strong><span>planned</span></div>
-                    <div><strong>微信客服</strong><span>planned</span></div>
-                  </div>
+                  <div class="qf-panel-head"><h3>群机器人</h3></div>
+                  <div class="connector-grid"><div>飞书 <span data-hook-status="feishu">待读取</span></div><div>企业微信 <span data-hook-status="wecom">待读取</span></div></div>
                 </div>
               </section>
 
@@ -438,11 +363,11 @@
                   <button type="button" data-world-panel-target="repositoriesPanel">仓库</button>
                   <button type="button" data-world-panel-target="issuesPanel">Issues</button>
                   <button type="button" data-world-panel-target="taskLogsPanel">历史任务</button>
-                  <button type="button" data-world-panel-target="connectorsPanel">Connector</button>
-                  <button type="button" data-world-panel-target="botPanel">飞书 Bot</button>
+                  <button type="button" data-world-panel-target="connectorsPanel">群机器人</button>
+                  <button type="button" data-world-panel-target="botPanel">本地 Bot</button>
                   <button type="button" data-world-panel-target="governancePanel">审查与验证</button>
                   <button type="button" data-world-panel-target="recordsPanel">采纳记录</button>
-                  <button type="button" data-world-panel-target="notificationsPanel">通知 / 飞书</button>
+                  <button type="button" data-world-panel-target="notificationsPanel">群通知</button>
                 </div>
               </section>
 
@@ -567,7 +492,7 @@
                 <section class="code-review-comments" id="reviewInspector">
                   <small>REVIEWER · 自动评审</small>
                   <h3>代码审查者</h3>
-                  <label for="policyChoice">新任务采用的规范</label>
+                  <label for="policyChoice">新任务的业务规范（可选）</label>
                   <select id="policyChoice"></select>
                   <ol id="policyPreview"></ol>
                   <button type="button" data-policy-open>管理公司与业务规范</button>
@@ -604,8 +529,22 @@
               </section>
 
               <section class="open-world-content-panel qf-panel" id="connectorsPanel">
-                <div class="qf-panel-head"><h3>Connector 状态</h3><span>入口健康</span></div>
-                <div class="connector-grid connector-window-grid"><div><strong>企业微信</strong><span>connected</span></div><div><strong>飞书</strong><span>challenge ok</span></div><div><strong>抖音</strong><span>planned</span></div><div><strong>微信客服</strong><span>planned</span></div></div>
+                <div class="qf-panel-head"><h3>群机器人设置</h3><span>向群聊推送消息</span></div>
+                <div class="hook-settings">
+                  <p>从群聊的自定义机器人设置复制 Webhook。地址保存在本机配置文件中，测试会向对应群聊发送一条消息。</p>
+                  <form id="connectorConfigForm" data-hook="feishu">
+                    <label for="feishuWebhookInput">飞书</label><output id="connectorConfigState" data-hook-status="feishu">待读取</output>
+                    <input type="password" id="feishuWebhookInput" placeholder="飞书群机器人 Webhook" autocomplete="off" required>
+                    <button type="submit">保存</button><button type="button" id="testFeishuBtn" data-hook-test disabled>发送测试</button>
+                  </form>
+                  <form id="wecomConfigForm" data-hook="wecom">
+                    <label for="wecomWebhookInput">企业微信</label><output data-hook-status="wecom">待读取</output>
+                    <input type="password" id="wecomWebhookInput" placeholder="企业微信群机器人 Webhook" autocomplete="off" required>
+                    <button type="submit">保存</button><button type="button" data-hook-test disabled>发送测试</button>
+                  </form>
+                  <p>仅支持文本推送。抖音和微信客服暂未接入。</p>
+                  <button type="button" id="goNotifications">前往群通知 →</button>
+                </div>
               </section>
 
               <section class="open-world-content-panel qf-panel" id="governancePanel">
@@ -619,12 +558,21 @@
               </section>
 
               <section class="open-world-content-panel qf-panel" id="notificationsPanel">
-                <div class="qf-panel-head"><h3>通知队列 / 手动飞书</h3><span>任务结果回传外部会话</span></div>
-                <div class="notification-inline-grid"><div class="patch-history-list" id="outboxInlineList"></div><form class="bot-chat-form inline-bot-form" id="manualFeishuForm"><input id="manualFeishuInput" type="text" placeholder="输入要发到飞书群的消息" /><button type="submit">发送</button></form></div>
+                <div class="qf-panel-head"><h3>群通知</h3><button id="goHooks" type="button">配置群机器人</button></div>
+                <div class="notification-inline-grid">
+                  <div class="patch-history-list" id="outboxInlineList"></div>
+                  <div><output role="status" id="notifyResult"></output>
+                    <form class="bot-chat-form inline-bot-form" id="manualFeishuForm">
+                      <select id="notifyChannel" aria-label="发送渠道"><option value="feishu">飞书</option><option value="wecom">企业微信</option></select>
+                      <input id="manualFeishuInput" type="text" placeholder="输入群消息" required />
+                      <button type="submit" disabled>发送</button>
+                    </form>
+                  </div>
+                </div>
               </section>
 
               <section class="open-world-content-panel qf-panel" id="botPanel">
-                <div class="qf-panel-head"><h3>飞书 Bot 会话</h3><span>直接和 Bot 对话</span></div>
+                <div class="qf-panel-head"><h3>本地 Bot 会话</h3><span>本地指令，不是飞书群聊</span></div>
                 <div class="bot-chat-list inline-bot-list" id="botInlineList"></div>
                 <form class="bot-chat-form inline-bot-form" id="botInlineForm"><input id="botInlineInput" type="text" placeholder="/issue 任务、/code 开发需求、/status、/help" /><button type="submit">发送</button></form>
               </section>
@@ -897,24 +845,26 @@
               </article>
 
               <article class="admin-panel admin-subpanel" id="adminPermissionPanel">
-                <div class="admin-panel-head"><h3>权限 / 成员</h3><span>Admin gate</span></div>
+                <div class="admin-panel-head"><h3>成员与权限</h3><span>管理员设置</span></div>
                 <form class="admin-inline-form admin-control-card" id="adminMemberForm">
-                  <div class="admin-form-copy"><strong>添加协作者</strong><span>后续用于项目权限、接口权限和联机身份</span></div>
-                  <div class="admin-user-lookup">
-                    <input id="adminMemberUserId" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="用户 ID" />
-                    <span id="adminMemberLookupState">输入 ID 后自动匹配姓名</span>
+                  <div class="member-fields">
+                    <label>用户 ID<input id="adminMemberUserId" type="text" inputmode="numeric" pattern="[0-9]+" required autocomplete="off" placeholder="输入数字 ID" aria-describedby="adminMemberLookupState" /></label>
+                    <label>成员名称<input id="adminMemberName" type="text" placeholder="自动匹配" readonly /></label>
+                    <label>角色<select id="adminMemberRole"><option value="Developer">开发者</option><option value="Admin">管理员</option><option value="Founder">创始人</option><option value="Reviewer">审查者</option><option value="Guest">访客</option></select></label>
+                    <label>项目范围<input id="adminMemberProject" type="text" placeholder="默认：QuantumFlow Core" /></label>
                   </div>
-                  <input id="adminMemberName" type="text" placeholder="成员名称" readonly />
-                  <select id="adminMemberRole"><option>Developer</option><option>Admin</option><option>Founder</option><option>Reviewer</option><option>Guest</option></select>
-                  <input id="adminMemberProject" type="text" placeholder="项目范围，例如 QuantumFlow Core" />
-                  <div class="admin-permission-picker">
+                  <div class="admin-user-lookup"><span id="adminMemberLookupState" role="status">输入用户 ID 后自动匹配成员。</span></div>
+                  <div class="member-actions">
+                  <div class="admin-permission-picker" role="group" aria-label="功能权限">
+                    <strong>功能权限</strong>
                     <button type="button" data-admin-permission-toggle="war_room" aria-pressed="true">调度中枢</button>
                     <button type="button" data-admin-permission-toggle="source_world" aria-pressed="true">开源世界</button>
                     <button type="button" data-admin-permission-toggle="workspace" aria-pressed="true">项目房间</button>
                     <button type="button" data-admin-permission-toggle="api_registry" aria-pressed="false">接口</button>
                     <button type="button" data-admin-permission-toggle="member_admin" aria-pressed="false">成员管理</button>
                   </div>
-                  <button type="submit">添加</button>
+                  <button type="submit" disabled>确认授权</button>
+                  </div>
                 </form>
                 <div class="admin-permission-list" id="adminMemberList"></div>
               </article>
@@ -947,10 +897,6 @@
           <div class="floating-tool-head"><div><span class="project-kicker">Issues</span><h2>内部任务 / Issues</h2></div><button class="icon-button floating-close" data-close-window="issuesWindow" title="关闭">×</button></div>
           <div class="floating-tool-body"><div class="issue-window-list" id="issueWindowList"></div></div>
         </section>
-        <section class="floating-tool-window" id="connectorsWindow" aria-hidden="true">
-          <div class="floating-tool-head"><div><span class="project-kicker">Connectors</span><h2>Connector 状态</h2></div><button class="icon-button floating-close" data-close-window="connectorsWindow" title="关闭">×</button></div>
-          <div class="floating-tool-body"><div class="connector-grid connector-window-grid"><div><strong>企业微信</strong><span>connected</span></div><div><strong>飞书</strong><span>challenge ok</span></div><div><strong>抖音</strong><span>planned</span></div><div><strong>微信客服</strong><span>planned</span></div></div></div>
-        </section>
         <section class="floating-tool-window" id="governanceWindow" aria-hidden="true">
           <div class="floating-tool-head"><div><span class="project-kicker">Governance</span><h2>审查与验证</h2></div><button class="icon-button floating-close" data-close-window="governanceWindow" title="关闭">×</button></div>
           <div class="floating-tool-body"><div id="captainVoteList"></div></div>
@@ -959,48 +905,8 @@
           <div class="floating-tool-head"><div><span class="project-kicker">Accepted Changes</span><h2>采纳记录</h2></div><button class="icon-button floating-close" data-close-window="recordsWindow" title="关闭">×</button></div>
           <div class="floating-tool-body"><div class="patch-history-list" id="patchHistoryList"></div></div>
         </section>
-        <section class="floating-tool-window" id="notificationWindow" aria-hidden="true">
-          <div class="floating-tool-head"><div><span class="project-kicker">Connectors</span><h2>通知队列 / 手动飞书</h2></div><button class="icon-button floating-close" data-close-window="notificationWindow" title="关闭">×</button></div>
-          <div class="floating-tool-body notification-body"><div class="qf-panel"><div class="qf-panel-head"><h3>飞书配置</h3><span id="connectorConfigState">未配置</span></div><form class="connector-config-form" id="connectorConfigForm"><input id="feishuWebhookInput" type="password" placeholder="粘贴飞书机器人 Webhook" /><button type="submit">保存</button></form><div class="connector-action-row"><button class="flush-outbox-button" id="testFeishuBtn" type="button">发送测试</button><button class="flush-outbox-button" id="flushOutboxBtn" type="button">发送队列</button></div><form class="manual-feishu-form" id="floatingFeishuForm"><input id="floatingFeishuInput" type="text" placeholder="输入要发到飞书群的消息" /><button type="submit">发送</button></form></div><div class="qf-panel"><div class="qf-panel-head"><h3>通知队列</h3><span>sent / failed / pending</span></div><div class="patch-history-list" id="outboxList"></div></div></div>
-        </section>
-        <section class="floating-tool-window runtime-tools-window" id="runtimeToolsWindow" aria-hidden="true">
-          <div class="floating-tool-head"><div><span class="project-kicker">Execution Console</span><h2>运行与视觉执行台</h2></div><button class="icon-button floating-close" data-close-window="runtimeToolsWindow" title="关闭">×</button></div>
-          <div class="floating-tool-body runtime-tools-body">
-            <div class="runtime-capability-strip" id="runtimeCapabilityStrip">
-              <span>OpenCV<b>检测中</b></span><span>YOLO<b>检测中</b></span><span>OCR<b>检测中</b></span><span>Shell<b>安全模式</b></span>
-            </div>
-            <div class="runtime-tools-grid">
-              <form class="runtime-tool-card" id="cliToolForm">
-                <div><span>CLI</span><strong>命令执行</strong></div>
-                <input id="cliToolCommand" type="text" placeholder="pytest -q / npm run build / git status" />
-                <label><span>工作目录</span><input id="cliToolCwd" type="text" value="." /></label>
-                <button type="submit">运行命令</button>
-              </form>
-              <form class="runtime-tool-card" id="verifyToolForm">
-                <div><span>VERIFY</span><strong>项目验证</strong></div>
-                <input id="verifyToolPath" type="text" placeholder="generated_repos/_deliveries/..." />
-                <label class="runtime-tool-check"><input id="verifyToolInstall" type="checkbox" />允许安装项目依赖</label>
-                <button type="submit">运行验证</button>
-              </form>
-              <form class="runtime-tool-card" id="ocrToolForm">
-                <div><span>OCR</span><strong>文字识别</strong></div>
-                <input id="ocrToolPath" type="text" placeholder="图片路径，或从本机上传" />
-                <input id="ocrToolFile" type="file" accept="image/*" />
-                <button type="submit">识别文字</button>
-              </form>
-              <form class="runtime-tool-card" id="yoloToolForm">
-                <div><span>YOLO</span><strong>目标检测</strong></div>
-                <input id="yoloToolPath" type="text" placeholder="图片路径，或从本机上传" />
-                <input id="yoloToolFile" type="file" accept="image/*" />
-                <label><span>模型</span><input id="yoloToolModel" type="text" value="models/yolo11n.pt" /></label>
-                <button type="submit">运行检测</button>
-              </form>
-            </div>
-            <pre class="runtime-tool-output" id="runtimeToolOutput">打开执行台后可直接运行 CLI、验证项目、OCR 图片或 YOLO 检测。</pre>
-          </div>
-        </section>
         <section class="feishu-chat-window" id="feishuChatWindow" aria-hidden="true">
-          <div class="feishu-chat-head"><div><span class="project-kicker">Feishu Bot Conversation</span><h2>飞书机器人会话</h2></div><button class="icon-button" id="botChatClose" title="关闭">×</button></div>
+          <div class="feishu-chat-head"><div><span class="project-kicker">Local Bot</span><h2>本地 Bot 会话</h2></div><button class="icon-button" id="botChatClose" title="关闭">×</button></div>
           <div class="feishu-chat-body"><div class="bot-chat-list" id="botChatList"></div><form class="bot-chat-form" id="botChatForm"><input id="botChatInput" type="text" placeholder="/issue 任务、/code 开发需求、/status、/help" /><button type="submit">发送</button></form></div>
         </section>
         <section class="coder-studio" id="coderStudio" aria-hidden="true">
@@ -1040,25 +946,34 @@
       <header><div><small id="artifactOwner"></small><h2 id="artifactName">代码产物</h2></div>
         <form method="dialog"><button autofocus>关闭</button></form>
       </header>
-      <pre><code id="artifactBody"></code></pre>
+      <div class="preview-bar">
+        <div id="artifactNotice" role="status"></div>
+        <button type="button" id="artifactRetry" hidden>重新读取</button>
+        <div id="artifactTools" hidden>
+          <button type="button" id="artifactWrap" aria-pressed="false">自动换行</button>
+          <button type="button" id="artifactCopy">复制代码</button>
+        </div>
+      </div>
+      <pre tabindex="0" hidden><code id="artifactBody"></code></pre>
     </dialog>
     <script type="module" src="/app.js?v=20261221-modules"></script>
   <dialog id="policyDialog" aria-labelledby="policyHeading">
     <form id="policyEditor">
       <header><div><small>代码审查者</small><h2 id="policyHeading">公司与业务规范</h2></div>
         <button type="button" id="policyClose" aria-label="关闭">×</button></header>
-      <label for="policyLibrary">从现有规范开始</label>
+      <label for="policyLibrary">套用模板或编辑已保存的规范（可选）</label>
       <select id="policyLibrary"></select>
       <div class="policyActions">
-        <button type="button" id="policyNew">新建</button>
+        <button type="button" id="policyNew">从空白开始</button>
         <button type="button" id="policyCopy">复制为新规范</button>
         <button type="button" id="policyRemove">删除</button>
       </div>
       <label for="policyName">公司 / 业务线</label>
       <input id="policyName" required maxlength="64" placeholder="例如：星海科技 · 订单服务">
-      <label for="policyRules">必须遵守的规则 · 每行一条，最多 12 条</label>
+      <label for="policyRules">业务规则 · 每行一条，最多 12 条</label>
       <textarea id="policyRules" required rows="7" placeholder="例如：金额使用整数分，不使用浮点数。&#10;创建订单须支持请求幂等。"></textarea>
-      <p>保存在本机当前账号。所选规范用于之后提交的任务，随任务发送给模型。评审记录在工作区共享，请勿填写密钥或客户隐私。</p>
+      <p>不添加业务规范也会进行基础代码审查。规范保存在本机当前账号。所选规范用于之后提交的任务，随任务发送给模型。评审记录在工作区共享，请勿填写密钥或客户隐私。</p>
+      <button type="button" id="policyReset" hidden>停用业务规范，仅保留基础审查</button>
       <output id="policyMessage" role="status"></output>
       <button type="submit" id="policySave">保存并启用</button>
     </form>

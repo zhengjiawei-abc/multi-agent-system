@@ -142,7 +142,6 @@ PROJECT_DATA_SYNC_DIRS = [
     ROOT / "quantumflow_core",
 ]
 PROJECT_DATA_SYNC_FILES = [
-    ROOT / "connector.config.json",
     ROOT / "desktop.config.json",
     ROOT / "codex_project_index.json",
     ROOT / "README.md",
@@ -320,11 +319,12 @@ def project_delivery_runtime_state(delivery_id: int) -> Dict[str, Any]:
     if not runtime_info:
         return {}
     process = runtime_info.get("process")
-    running = bool(process and process.poll() is None)
+    alive = process and process.poll() is None
+    status = runtime_info.get("status", "starting") if alive else "stopped"
     return {
-        "runtime_url": runtime_info.get("url"),
+        "runtime_url": runtime_info.get("url") if status == "running" else None,
         "runtime_port": runtime_info.get("port"),
-        "runtime_status": "running" if running else "stopped",
+        "runtime_status": status,
     }
 
 
@@ -332,7 +332,7 @@ def project_delivery_port(delivery_id: int) -> int:
     base_port = 8800 + (delivery_id % 100)
     for offset in range(100):
         port = 8800 + ((base_port - 8800 + offset) % 100)
-        if is_port_available(port) or delivery_runtime_processes.get(delivery_id, {}).get("port") == port:
+        if is_port_available(port):
             return port
     raise HTTPException(status_code=409, detail="No free project runtime port is available.")
 
@@ -903,6 +903,8 @@ def project_data_file_kind(path: Path) -> str:
 
 
 def should_sync_project_file(path: Path) -> bool:
+    if path.name.lower().startswith("connector.config.json"):
+        return False
     try:
         relative_parts = path.relative_to(ROOT).parts
     except ValueError:
@@ -979,7 +981,6 @@ def sync_project_data_to_database() -> Dict[str, Any]:
             failed.append({"path": str(path.relative_to(ROOT)).replace("\\", "/"), "error": str(error)})
 
     config_files = {
-        "connector.config.json": ROOT / "connector.config.json",
         "desktop.config.json": ROOT / "desktop.config.json",
         "codex_project_index.json": ROOT / "codex_project_index.json",
     }
@@ -1253,6 +1254,30 @@ def verify_delivery(project_path: Path):
         return with_browser(project_pipeline.verifier.verify(copy, allow_install=False, timeout=90), copy)
 
 
+def repair_feedback(steps) -> Dict[str, str]:
+    """Only actionable failures go back to implementation, not missing tools."""
+    failures = []
+    for step in steps:
+        if step.status != "failed":
+            continue
+        if step.name not in {"python.pytest", "python.fastapi-smoke", "python.compile",
+                             "node.build", "node.test", "node.syntax", "browser.flow"}:
+            continue
+        detail = (step.output or "").strip()
+        reason = (step.reason or "").strip()
+        if not (detail or reason):
+            continue
+        row = {"step": step.name, "output": (detail or reason)[-3000:]}
+        if reason and reason != detail and detail:
+            row["reason"] = reason[:500]
+        failures.append(row)
+    if not failures:
+        return {}
+    client = any(row["step"].startswith(("browser.", "node.")) for row in failures)
+    return {"repair_owner": "frontend" if client else "backend",
+            "repair_evidence": json.dumps(failures, ensure_ascii=False)}
+
+
 def build_project_delivery(task_id: str, title: str) -> Dict[str, Any]:
     DELIVERY_ROOT.mkdir(parents=True, exist_ok=True)
     slug = safe_repo_name(title.lower())[:48] or f"task-{task_id}"
@@ -1349,16 +1374,7 @@ def build_project_delivery(task_id: str, title: str) -> Dict[str, Any]:
     )
     record = {**(updated or delivery), "browser_result": browser_result}
     if not verified and artifact_integrity_ok and runtime_result.verification:
-        failures = [
-            {"step": step.name, "output": step.output[-3000:]}
-            for step in runtime_result.verification.steps
-            if step.status == "failed" and step.name in {
-                "python.pytest", "python.fastapi-smoke", "python.compile", "node.build", "node.test", "browser.flow"
-            }
-        ]
-        if failures:
-            owner = "frontend" if any(row["step"].startswith(("browser.", "node.")) for row in failures) else "backend"
-            return {**record, "repair_owner": owner, "repair_evidence": json.dumps(failures, ensure_ascii=False)}
+        return {**record, **repair_feedback(runtime_result.verification.steps)}
     return record
 
 
@@ -1420,7 +1436,7 @@ def frontend_project_command(project_path: Path, port: int) -> List[str]:
         command = [npm_exe, "run", script_name]
         script_text = str(scripts.get(script_name) or "").lower() if isinstance(scripts, dict) else ""
         if "vite" in script_text:
-            command.extend(["--", "--host", "127.0.0.1", "--port", str(port)])
+            command.extend(["--", "--host", "127.0.0.1", "--port", str(port), "--strictPort"])
         return command
     return [str(project_python_exe()), "-m", "http.server", str(port), "--bind", "127.0.0.1"]
 
@@ -1577,12 +1593,13 @@ async def create_inbound_task(inbound: InboundTask) -> Dict[str, Any]:
     return {"task": task.to_dict(), "issue": issue}
 
 
-async def handle_feishu_bot_message(payload: Dict[str, Any]) -> Dict[str, Any]:
+async def handle_feishu_bot_message(payload: Dict[str, Any], *, local: bool = False) -> Dict[str, Any]:
     context = feishu_message_context(payload)
+    context["local"] = local
     text = str(context.get("text") or "").strip()
     command = parse_bot_command(text)
     store.record_bot_message(
-        connector="feishu",
+        connector="local" if local else "feishu",
         direction="inbound",
         text=text,
         conversation_id=context.get("conversation_id"),
@@ -1680,14 +1697,16 @@ async def handle_feishu_bot_message(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 def send_bot_reply(context: Dict[str, Any], text: str, event_type: str) -> Dict[str, Any]:
     store.record_bot_message(
-        connector="feishu",
+        connector="local" if context.get("local") else "feishu",
         direction="outbound",
         text=text,
         conversation_id=context.get("conversation_id"),
         sender_id=context.get("sender_id"),
         command=event_type,
-        status="queued",
+        status="local" if context.get("local") else "queued",
     )
+    if context.get("local"):
+        return {"status": "local", "payload": {"text": text}}
     message = store.enqueue_connector_message(
         connector="feishu",
         conversation_id=context.get("conversation_id"),
@@ -1696,10 +1715,7 @@ def send_bot_reply(context: Dict[str, Any], text: str, event_type: str) -> Dict[
         payload={"text": text, "title": "QuantumFlow Bot"},
     )
     send_result = send_connector_message(message)
-    if send_result.get("ok"):
-        status = "dry_run" if send_result.get("mode") == "dry_run" else "sent"
-    else:
-        status = "failed"
+    status = "sent" if send_result.get("ok") else "failed"
     return store.mark_outbox_sent(int(message["id"]), status=status, result=send_result) or message
 
 

@@ -384,6 +384,9 @@ class Database:
                 ON verification_code(target, purpose, created_at)
                 """
             )
+            self._ensure_column(conn, "verification_code", "attempts", "INTEGER NOT NULL DEFAULT 0")
+            self._ensure_column(conn, "verification_code", "requester", "TEXT")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_otp_created ON verification_code(created_at)")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS user_session (

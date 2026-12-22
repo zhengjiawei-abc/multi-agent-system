@@ -32,7 +32,7 @@ export function showAuthView(view = "login", push = true) {
     register: els.registerPanel,
     forgot: els.forgotPanel,
   };
-  if (view === "login") document.getElementById("localLogin").hidden = true;
+  if (view === "login") document.getElementById("localLogin").hidden = !document.getElementById("localStart").hidden;
   const target = panels[view] ? view : "login";
   Object.entries(panels).forEach(([key, panel]) => panel?.classList.toggle("active", key === target));
   els.authShell?.classList.add("active");
@@ -287,6 +287,8 @@ export function renderProfileAgentRuntime() {
     if (agent.artifactId) {
       const file = document.createElement("button");
       file.dataset.artifact = agent.artifactId;
+      file.dataset.run = agent.currentTaskId || "";
+      file.dataset.role = agent.id;
       file.textContent = "查看产物 ↗";
       row.append(file);
     }
@@ -317,21 +319,32 @@ export async function sendAuthCode(targetInput, purpose, button, codeInput) {
     setAuthStatus("请先填写邮箱或手机号。", "warn");
     return;
   }
+  if (button.disabled) return;
   button.disabled = true;
-  button.textContent = "发送中";
+  button.textContent = "发送中…";
+  if (codeInput) codeInput.value = "";
   try {
-    const response = await fetch("/api/auth/send-code", {
+    const response = await fetch("/api/auth/request-code", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ target, channel: inferAuthChannel(target), purpose }),
     });
+    if ([404,405].includes(response.status)) throw Error("请先更新并重启后端，旧版无法发送验证码。");
     const data = await response.json();
-    if (!response.ok) throw new Error(data.detail || "验证码发送失败");
-    if (codeInput) codeInput.value = data.dev_code || "";
-    setAuthStatus(`测试验证码 ${data.dev_code} 已生成，10 分钟内有效。`, "ok");
+    if (!response.ok || !data.ok) throw Error(data.detail || "验证码发送失败");
+    const channel = data.channel === "phone" ? "短信" : "邮件";
+    setAuthStatus(`${channel}服务已受理，请查收 ${data.target} 的验证码，5 分钟内有效。`, "ok");
+    codeInput?.focus();
+    const end = Date.now() + 60000;
+    const tick = () => {
+      const left = Math.ceil((end - Date.now()) / 1000);
+      button.textContent = left > 0 ? `${left} 秒后重发` : "重新发送";
+      button.disabled = left > 0;
+      if (left > 0) setTimeout(tick, 1000);
+    };
+    tick();
   } catch (error) {
     setAuthStatus(error.message || "验证码发送失败。", "warn");
-  } finally {
     button.disabled = false;
     button.textContent = "发送验证码";
   }
@@ -348,6 +361,8 @@ export async function submitLogin(event) {
       body: JSON.stringify({ account, password }),
     });
     const data = await response.json();
+    if (response.status === 405 || response.status === 404) throw new Error("本地登录接口不可用，请检查后端服务。");
+    if (response.status === 401) throw new Error("账号或密码不正确，请重新输入。");
     if (!response.ok) throw new Error(data.detail || "登录失败");
     saveRememberedLogin(account);
     els.loginPassword.value = "";

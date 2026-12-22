@@ -16,6 +16,8 @@ function fileButton(file, task, label) {
   const button = node("button", label);
   button.dataset.artifact = file.id;
   button.dataset.run = task.id;
+  if (file.role) button.dataset.role = file.role;
+  if (file.path) button.dataset.path = file.path;
   button.title = label;
   return button;
 }
@@ -29,6 +31,7 @@ function paintTeam({task, events, names, deliveries}, openDelivery) {
     el.append(node("summary", label));
     return el;
   }
+  const blocked = task?.status === "blocked";
   const complete = events.some(e => e.type === "collab_done");
   const skipped = events.some(e => e.type === "peer_skipped");
   const cards = roles.map(([id, step, name, description, color]) => {
@@ -52,7 +55,15 @@ function paintTeam({task, events, names, deliveries}, openDelivery) {
     let text = latest?.message || description;
     if (complete && id === "tester") text = "已执行运行验证，结果通过。";
     if (file && skipped && ["frontend","backend"].includes(id)) text = "已交付模板实现，未进行模型互审。";
-    if (task?.status === "blocked" && id === "master") text = events.findLast(e => e.type === "blocked")?.message || "任务阻塞";
+    if (blocked && id === "master") {
+      card.classList.add("needs-attention");
+      text = events.findLast(e => e.type === "blocked")?.message || "任务阻塞，当前记录缺少具体原因。";
+      const retry = node("button", "编辑原需求");
+      retry.type = "button";
+      retry.dataset.editRequest = task.id;
+      retry.title = "填回需求框，修改后按当前模型与规范创建新任务，不会自动提交";
+      head.append(retry);
+    }
     const activity = node("p", text);
     activity.title = text;
     card.append(activity);
@@ -108,7 +119,7 @@ function paintTeam({task, events, names, deliveries}, openDelivery) {
         li.append(fileButton(item, task, (item.path || "查看此版") + " ↗"));
       }
     }
-    if (/blocked|skipped|revise|revision|unavailable/.test(e.type)) li.className = "notice";
+    if (/blocked|skipped|revise|revision|unavailable|review_returned|decision_retry/.test(e.type)) li.className = "notice";
     return li;
   });
   if (task) feed.previousElementSibling.firstChild.nodeValue = "交接记录 · " + rows.length;
@@ -119,7 +130,21 @@ export function bindDesk(switchView, submit, openDelivery) {
   document.addEventListener("click", event => {
     if (event.target.closest?.("[data-review-settings]")) document.dispatchEvent(new Event("review-settings"));
   });
-  document.addEventListener("teamtrace", e => paintTeam(e.detail, openDelivery));
+  let current;
+  document.addEventListener("teamtrace", e => {
+    current = e.detail.task;
+    paintTeam(e.detail, openDelivery);
+  });
+  document.addEventListener("click", event => {
+    const edit = event.target.closest?.("[data-edit-request]");
+    if (!edit || current?.status !== "blocked" || edit.dataset.editRequest !== current.id) return;
+    const input = get("quickTaskInput");
+    if (input.value.trim() && input.value !== current.title && !confirm("用原需求替换输入框中未提交的内容？")) return;
+    if (edit.closest("#deskRoles")) get("goBoard").click();
+    input.value = current.title;
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+  });
   for (const [id,key] of [["explorerTabs","explorer"],["inspectorTabs","inspector"]]) {
     const tabs = get(id);
     for (const button of tabs.children) button.onclick = () => {
@@ -162,8 +187,9 @@ export function bindDesk(switchView, submit, openDelivery) {
     const output = form.querySelector("output");
     output.textContent = "";
     if (!input.value.trim()) return;
-    if (await submit(input.value, {form})) {
-      input.value = "";
+    const draft = input.value;
+    if (await submit(draft, {form})) {
+      if (input.value === draft) input.value = "";
       output.textContent = "已加入团队队列";
     } else output.textContent = "提交失败，请检查服务连接。";
   };

@@ -447,7 +447,16 @@ export function setAdminLookupState(message, tone = "") {
   els.adminMemberLookupState.dataset.tone = tone;
 }
 
+let memberLookupVersion = 0;
+
+function enableMemberSubmit(enabled) {
+  const submit = els.adminMemberForm?.querySelector('[type="submit"]');
+  if (submit) submit.disabled = !enabled;
+}
+
 export function scheduleAdminUserLookup() {
+  memberLookupVersion++;
+  enableMemberSubmit(false);
   window.clearTimeout(flowState.adminLookupTimer);
   flowState.selectedAdminUser = null;
   if (els.adminMemberName) els.adminMemberName.value = "";
@@ -461,6 +470,8 @@ export function scheduleAdminUserLookup() {
 }
 
 export async function lookupAdminUserById(userId) {
+  const version = ++memberLookupVersion;
+  const stale = () => version !== memberLookupVersion || els.adminMemberUserId.value.trim() !== userId;
   if (!/^\d+$/.test(String(userId || ""))) {
     setAdminLookupState("用户 ID 只能是数字", "warn");
     return;
@@ -469,6 +480,8 @@ export async function lookupAdminUserById(userId) {
     const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, { headers: authHeaders() });
     const data = await response.json();
     if (!response.ok) throw new Error(data.detail || "未找到该用户");
+    if (stale()) return;
+    if (String(data.user?.id) !== userId) throw new Error("请核对用户 ID，数字前不要加零。");
     flowState.selectedAdminUser = data.user;
     const displayName = flowState.selectedAdminUser.display_name || flowState.selectedAdminUser.username || `User ${flowState.selectedAdminUser.id}`;
     if (els.adminMemberName) els.adminMemberName.value = displayName;
@@ -476,8 +489,10 @@ export async function lookupAdminUserById(userId) {
       els.adminMemberRole.value = flowState.selectedAdminUser.role;
       syncPermissionPicker(flowState.selectedAdminUser.role);
     }
-    setAdminLookupState(`已匹配：${displayName} / ${flowState.selectedAdminUser.username || "-"} / ${flowState.selectedAdminUser.role || "Developer"}`, "ok");
+    enableMemberSubmit(true);
+    setAdminLookupState(`已匹配用户 ID ${userId}，请核对成员和权限后确认授权。`, "ok");
   } catch (error) {
+    if (stale()) return;
     flowState.selectedAdminUser = null;
     if (els.adminMemberName) els.adminMemberName.value = "";
     setAdminLookupState(error.message || "未找到该用户", "warn");
@@ -595,48 +610,51 @@ export function renderPermissionBadges(permissions) {
 export async function addAdminMember(event) {
   event.preventDefault();
   const userId = els.adminMemberUserId?.value.trim() || "";
-  let name = els.adminMemberName?.value.trim();
-  if (!userId) {
-    setAdminLookupState("请先输入用户 ID，再进行授权。", "warn");
-    return;
-  }
-  if (!flowState.selectedAdminUser || String(flowState.selectedAdminUser.id) !== userId || !name) {
-    await lookupAdminUserById(userId);
-    name = els.adminMemberName?.value.trim();
-  }
-  if (!flowState.selectedAdminUser || !name) {
-    setAdminLookupState("没有匹配到用户，不能授权。", "warn");
-    return;
-  }
-  const role = els.adminMemberRole?.value || "Developer";
-  const permissions = role === "Founder" ? defaultPermissionsForRole("Founder") : currentAdminPermissions();
-  const response = await fetch("/api/admin/members", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({
-      user_id: Number(userId),
-      name,
-      role,
-      project_scope: els.adminMemberProject?.value.trim() || "QuantumFlow Core",
-      permissions,
-    }),
-  });
-  const result = await response.json().catch(() => ({}));
-  if (response.ok) {
-    if (flowState.currentUser && Number(flowState.currentUser.id) === Number(userId)) {
-      flowState.currentUser = { ...flowState.currentUser, ...(result.user || {}), role: result.user?.role || role };
-      storeAuthSession(flowState.authToken, flowState.currentUser);
-      renderProfile();
+  const name = els.adminMemberName?.value.trim();
+  const form = els.adminMemberForm;
+  if (form.getAttribute("aria-busy") === "true" || !name || !flowState.selectedAdminUser ||
+      String(flowState.selectedAdminUser.id) !== userId) return;
+  const controls = Array.from(form.elements).filter(control => !control.disabled);
+  form.setAttribute("aria-busy", "true");
+  controls.forEach(control => { control.disabled = true; });
+  try {
+    const role = els.adminMemberRole?.value || "Developer";
+    const permissions = role === "Founder" ? defaultPermissionsForRole("Founder") : currentAdminPermissions();
+    const response = await fetch("/api/admin/members", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({
+        user_id: Number(userId),
+        name,
+        role,
+        project_scope: els.adminMemberProject?.value.trim() || "QuantumFlow Core",
+        permissions,
+      }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.ok) {
+      if (flowState.currentUser && Number(flowState.currentUser.id) === Number(userId)) {
+        flowState.currentUser = { ...flowState.currentUser, ...(result.user || {}), role: result.user?.role || role };
+        storeAuthSession(flowState.authToken, flowState.currentUser);
+        renderProfile();
+      }
+      if (els.adminMemberUserId) els.adminMemberUserId.value = "";
+      els.adminMemberName.value = "";
+      if (els.adminMemberProject) els.adminMemberProject.value = "";
+      flowState.selectedAdminUser = null;
+      setAdminLookupState("已授权并同步到用户账号。", "ok");
+      els.adminMemberRole.value = "Developer";
+      syncPermissionPicker();
+      loadAdminMembers();
+    } else {
+      setAdminLookupState(result.detail || "授权失败", "warn");
     }
-    if (els.adminMemberUserId) els.adminMemberUserId.value = "";
-    els.adminMemberName.value = "";
-    if (els.adminMemberProject) els.adminMemberProject.value = "";
-    flowState.selectedAdminUser = null;
-    setAdminLookupState("已授权并同步到用户账号。", "ok");
-    syncPermissionPicker(role);
-    loadAdminMembers();
-  } else {
-    setAdminLookupState(result.detail || "授权失败", "warn");
+  } catch {
+    setAdminLookupState("未能确认授权结果，请刷新成员列表核对。", "warn");
+  } finally {
+    form.removeAttribute("aria-busy");
+    controls.forEach(control => { control.disabled = false; });
+    enableMemberSubmit(Boolean(flowState.selectedAdminUser));
   }
 }
 

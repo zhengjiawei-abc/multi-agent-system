@@ -30,3 +30,15 @@ test("pinned runs keep their own evidence when the global feed rolls over", () =
   assert.equal(traceFor(snapshot).states[1],"running");
   assert.equal(traceFor(snapshot,"old").events.length,1);
 });
+
+test("runtime repair invalidates stale verification until rechecked", () => {
+  const events = ["project_analysis","parallel_dev","implementation_ready","qa_started","review_arbitration","review_passed","verification_started","runtime_revision"].map(event);
+  assert.deepEqual(traceFor({tasks,events}).states, ["done","running","done","done","waiting","waiting"]);
+  events.push(event("review_arbitration"), event("review_passed"), event("verification_started"));
+  assert.deepEqual(traceFor({tasks,events}).states, ["done","done","done","done","done","running"]);
+});
+
+test("a blocked review return is assigned to review even with truncated history", () => {
+  const events = [event("review_returned"),event("blocked")];
+  assert.equal(traceFor({tasks:[{id:"T",status:"blocked"}],events}).states[4], "blocked");
+});

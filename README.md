@@ -17,7 +17,7 @@ npm.cmd ci --prefix desktop-electron
 
 首次启动会自动准备 Python 环境。以后直接双击根目录的 **`qflow.cmd`** 即可。
 
-- **先看看界面**：选择「使用本地账号登录或注册」，不用填 API Key 就能浏览看板、设置评审规范。
+- **先看看界面**：选择「使用本地账号登录或注册」，已有账号无需模型 Key；新注册需先[配置短信或邮件](docs/setup.md)。
 - **开始生成代码**：选择「使用 API Key 继续」，填写模型名和 Key。支持 OpenAI、Google Gemini 和兼容 Chat Completions 的自定义服务。验证 Key 会发起一次简短请求，可能计费。
 - **只用浏览器**：运行 `.\qflow.cmd server`，打开 [本机工作台](http://127.0.0.1:8765/login)。浏览器自动化验收仍需安装 Electron。
 

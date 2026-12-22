@@ -109,10 +109,7 @@ export function switchView(view, options = {}) {
   if (profileMode) els.pageTitle.textContent = "个人与团队";
   if (projectRoomMode) els.pageTitle.textContent = "项目房间";
   syncLoginSystemName();
-  if (runtimeEnvironmentMode && els.runtimeQueueMetric) {
-    els.runtimeQueueMetric.textContent = `${flowState.backendQueueStats.pending || 0}/${flowState.backendQueueStats.active || 0}`;
-    renderRuntimeEnvironment();
-  }
+  if (runtimeEnvironmentMode) renderRuntimeEnvironment();
   if (platformMode) {
     if (location.protocol !== "file:") history.replaceState(null, "", "/platform");
     stopAdminChatPreview();

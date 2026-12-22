@@ -4,8 +4,7 @@ import asyncio
 import json
 import os
 import subprocess
-import urllib.error
-import urllib.request
+from http.client import HTTPConnection, HTTPException as HTTPProtocolError
 from pathlib import Path
 from typing import Any, Dict, List
 
@@ -15,6 +14,28 @@ from fastapi.responses import FileResponse
 from qflow_app.planning import (
     next_station,
 )
+
+
+START_ATTEMPTS = 18
+
+
+def probe_preview(port: int, frontend: bool) -> str:
+    """Probe loopback directly. Do not follow redirects or use system proxies."""
+    for path in (("/",) if frontend else ("/api/health", "/")):
+        conn = HTTPConnection("127.0.0.1", port, timeout=0.6)
+        try:
+            conn.request("GET", path)
+            with conn.getresponse() as response:
+                if response.status != 200:
+                    return f"{path} 返回 HTTP {response.status}"
+                if path == "/" and ("text/html" not in response.getheader("Content-Type", "").lower()
+                                     or not response.read(1)):
+                    return "首页没有返回可预览的 HTML"
+        except (OSError, HTTPProtocolError):
+            return f"{path} 暂未响应"
+        finally:
+            conn.close()
+    return ""
 
 
 def register(
@@ -145,129 +166,69 @@ def register(
             **project_delivery_runtime_state(delivery_id),
         }
 
+    preview_locks: dict[int, asyncio.Lock] = {}
+
     @app.post("/api/project-deliveries/{delivery_id}/run")
     async def run_project_delivery(delivery_id: int) -> Dict[str, Any]:
         delivery = store.get_project_delivery(delivery_id)
         if not delivery:
             raise HTTPException(status_code=404, detail="Project delivery not found.")
         project_path = Path(str(delivery.get("project_path") or ""))
-        if not project_path.exists() or not project_path.is_dir():
-            raise HTTPException(status_code=404, detail="Project directory is missing.")
-
-        existing = delivery_runtime_processes.get(delivery_id)
-        if existing and existing.get("process") and existing["process"].poll() is None:
+        if not project_path.is_dir():
+            raise HTTPException(status_code=404, detail="项目目录不存在。")
+        async with preview_locks.setdefault(delivery_id, asyncio.Lock()):
+            ok, output = await ensure_preview(delivery_id, project_path)
+            # Starting a preview must not replace the acceptance report.
             state = project_delivery_runtime_state(delivery_id)
-            return {
-                "ok": True,
-                "status": "running",
-                "url": state.get("runtime_url"),
-                "delivery": {**delivery, **state},
-                "output": "项目 Web UI 已在运行。",
-            }
+            ok = ok and state.get("runtime_status") == "running"
+            store.record_task_log(
+                str(delivery.get("task_id") or ""), "tester", "Runtime Test Environment",
+                "project_runtime_run", str(delivery.get("title") or ""), output[-1000:],
+                status="ok" if ok else "failed",
+            )
+            await broadcast({"kind": "snapshot", "data": runtime_snapshot()})
+            return {"ok": ok, "status": "running" if ok else "failed",
+                    "url": state.get("runtime_url") if ok else None,
+                    "delivery": {**delivery, **state}, "output": output}
 
-        port = project_delivery_port(delivery_id)
-        url = f"http://127.0.0.1:{port}"
-        is_frontend_project = (project_path / "package.json").exists()
-        install_output = ""
-        if is_frontend_project:
+    async def ensure_preview(delivery_id: int, project_path: Path) -> tuple[bool, str]:
+        frontend = (project_path / "package.json").is_file()
+        info = delivery_runtime_processes.get(delivery_id)
+        existing = bool(info and info["process"].poll() is None)
+        if not existing:
             try:
-                install_output = install_frontend_dependencies(project_path)
-            except (RuntimeError, subprocess.TimeoutExpired) as exc:
-                output = str(exc)
-                updated = store.update_project_delivery_test(
-                    delivery_id,
-                    test_status="failed",
-                    test_output=output[-4000:],
+                if frontend:
+                    await asyncio.to_thread(install_frontend_dependencies, project_path)
+                port = project_delivery_port(delivery_id)
+                command = frontend_project_command(project_path, port) if frontend else [
+                    str(project_python_exe()), "-m", "uvicorn", "app.main:app",
+                    "--host", "127.0.0.1", "--port", str(port),
+                ]
+                process = subprocess.Popen(
+                    command, cwd=str(project_path), stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
+                    env={**os.environ, "HOST": "127.0.0.1", "PORT": str(port), "BROWSER": "none"},
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 )
-                store.record_task_log(
-                    str(delivery.get("task_id") or ""),
-                    "tester",
-                    "Runtime Test Environment",
-                    "project_runtime_run",
-                    str(delivery.get("title") or ""),
-                    output[-1000:],
-                    status="failed",
-                )
-                await broadcast({"kind": "snapshot", "data": runtime_snapshot()})
-                state = project_delivery_runtime_state(delivery_id)
-                return {
-                    "ok": False,
-                    "status": "failed",
-                    "url": url,
-                    "delivery": {**(updated or delivery), **state},
-                    "output": output,
-                }
-            command = frontend_project_command(project_path, port)
-        else:
-            command = [
-                str(project_python_exe()),
-                "-m",
-                "uvicorn",
-                "app.main:app",
-                "--host",
-                "127.0.0.1",
-                "--port",
-                str(port),
-            ]
-        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-        process = subprocess.Popen(
-            command,
-            cwd=str(project_path),
-            text=True,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            env={**os.environ, "HOST": "127.0.0.1", "PORT": str(port), "BROWSER": "none"},
-            creationflags=creationflags,
-        )
-        delivery_runtime_processes[delivery_id] = {"process": process, "port": port, "url": url}
+            except (OSError, RuntimeError, subprocess.TimeoutExpired) as exc:
+                return False, f"无法启动预览：{exc}"
+            info = {"process": process, "port": port, "url": f"http://127.0.0.1:{port}", "status": "starting"}
+            delivery_runtime_processes[delivery_id] = info
 
-        output = ""
-        for _ in range(18):
-            await asyncio.sleep(0.25)
-            if process.poll() is not None:
-                output = (process.stdout.read() if process.stdout else "") or "项目运行进程已退出。"
+        error = "服务尚未就绪"
+        for attempt in range(2 if existing else START_ATTEMPTS):
+            if not existing or attempt:
+                await asyncio.sleep(0.25)
+            if info["process"].poll() is not None:
                 break
-            try:
-                probe_url = url if is_frontend_project else f"{url}/api/health"
-                await asyncio.to_thread(urllib.request.urlopen, probe_url, timeout=0.6)
-                output = (
-                    "前端项目脚本已执行，Web UI 已启动，可打开网页界面测试。"
-                    if is_frontend_project
-                    else "项目 Web UI 已启动，可打开网页界面测试。"
-                )
-                break
-            except Exception:
-                continue
-
-        if not output:
-            output = "项目进程已启动，健康检查仍在等待中。"
-        if install_output:
-            output = f"{install_output}\n\n{output}"
-        ok = process.poll() is None
-        status = "running" if ok else "failed"
-        updated = store.update_project_delivery_test(
-            delivery_id,
-            test_status=status,
-            test_output=output[-4000:],
-        )
-        store.record_task_log(
-            str(delivery.get("task_id") or ""),
-            "tester",
-            "Runtime Test Environment",
-            "project_runtime_run",
-            str(delivery.get("title") or ""),
-            f"{url}\n{output}"[-1000:],
-            status="ok" if ok else "failed",
-        )
-        await broadcast({"kind": "snapshot", "data": runtime_snapshot()})
-        state = project_delivery_runtime_state(delivery_id)
-        return {
-            "ok": ok,
-            "status": status,
-            "url": url,
-            "delivery": {**(updated or delivery), **state},
-            "output": output,
-        }
+            error = await asyncio.to_thread(probe_preview, info["port"], frontend)
+            if not error and info["process"].poll() is None:
+                info["status"] = "running"
+                return True, "首页已响应，可预览。"
+        info["status"] = "unavailable"
+        code = info["process"].poll()
+        if code is not None:
+            return False, f"预览进程已退出（退出码 {code}）。"
+        return False, f"预览暂不可用：{error}。可稍后重试。"
 
     @app.post("/api/project-deliveries/{delivery_id}/fix")
     async def fix_project_delivery(delivery_id: int) -> Dict[str, Any]:

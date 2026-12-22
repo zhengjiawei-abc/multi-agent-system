@@ -3,10 +3,10 @@ const stages = ["分工", "开发", "交接", "测试", "终审", "验证"];
 const stageOf = {
   project_analysis: 0, parallel_dev: 1, implementation_ready: 2, peer_started: 2, peer_revise: 2, peer_pass: 2,
   peer_unavailable: 2, peer_skipped: 2, peer_revision: 2, peer_revised: 2,
-  qa_started: 3, review_arbitration: 4, review_skipped: 4, review_passed: 4,
+  qa_started: 3, review_returned: 4, review_arbitration: 4, review_skipped: 4, review_passed: 4,
   verification_started: 5, project_packaged: 5, collab_done: 5,
 };
-const attention = new Set(["blocked", "review_returned", "peer_revise", "peer_unavailable", "peer_revision", "revision", "review_skipped", "peer_skipped"]);
+const attention = new Set(["runtime_revision", "decision_retry", "decision_unavailable", "blocked", "review_returned", "peer_revise", "peer_unavailable", "peer_revision", "revision", "review_skipped", "peer_skipped"]);
 let last;
 let filtered = false;
 
@@ -19,9 +19,14 @@ export function traceFor(snapshot, selected = "") {
   const states = stages.map(() => "waiting");
   let current = -1;
   for (const event of events) {
-    const next = event.type === "revision" ? (event.agent_id === "tester" ? 3 : 1) : stageOf[event.type];
+    const next = event.type === "runtime_revision" ? 1 :
+      event.type === "revision" ? (event.agent_id === "tester" ? 3 : 1) : stageOf[event.type];
     if (Number.isInteger(next)) {
-      if (next < current) { states[3] = "waiting"; states[4] = "waiting"; }
+      if (next < current) {
+        // Runtime repair reuses the exact test suite; its old result is invalid.
+        if (event.type !== "runtime_revision") states[3] = "waiting";
+        states[4] = states[5] = "waiting";
+      }
       if (next > current && states[current] === "running") states[current] = "done";
       current = next;
       if (states[next] !== "skipped") states[next] = "running";
@@ -74,11 +79,11 @@ function paint() {
   }
   const picker = byId("runChoice");
   const options = [...new Map(runs.slice().reverse().map(t => [t.id,t])).values()].reverse();
-  const signature = JSON.stringify(options.map(t => [t.id,t.status,t.title]));
+  const signature = JSON.stringify(options.map(t => [t.id,t.status,t.title,t.created_at]));
   if (signature !== picker.dataset.signature) {
     picker.dataset.signature = signature;
-    picker.replaceChildren(new Option("跟随当前任务", ""), ...options.map(t =>
-      new Option(t.created_at?.slice(5,16).replace("T"," ") + " · " + t.title + " · " + t.id.slice(-5),t.id)));
+    picker.replaceChildren(new Option(picker.dataset.compat ? "跟随当前任务 · 兼容模式" : "跟随当前任务", ""), ...options.map(t =>
+      new Option(({active:"执行中",blocked:"阻塞",done:"已归档",pending:"排队中"}[t.status] || t.status) + " · " + t.title + " · " + t.id.slice(-5),t.id)));
   }
   picker.value = selected;
   last = traceFor({...latest, saved:runs}, selected);
@@ -111,9 +116,16 @@ export function bindTrace() {
     selected = delivery?.task_id || "";
     paint();
   });
-  document.addEventListener("followteam", () => { selected = ""; paint(); });
+  document.addEventListener("followteam", event => {
+    selected = event.detail?.taskId || "";
+    paint();
+  });
   renderTrace({});
   fetch("/api/team-runs").then(response => {
+    if (response.status === 404) {
+      byId("runChoice").dataset.compat = "true";
+      byId("runChoice").options[0].textContent = "跟随当前任务 · 兼容模式";
+    }
     if (!response.ok) throw new Error();
     return response.json();
   }).then(rows => {

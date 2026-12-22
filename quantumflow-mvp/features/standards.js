@@ -2,7 +2,7 @@ import { flowState } from "./state.js";
 
 const by = id => document.getElementById(id);
 const presets = [
-  {id:"default",name:"通用工程规范",rules:[]},
+  {id:"default",name:"不附加业务规范",rules:[]},
   {id:"commerce",name:"电商 · 订单与支付",rules:[
     "金额使用整数分或定点数，禁止二进制浮点参与结算。",
     "提交订单须支持幂等，重复请求不得重复扣库存。",
@@ -73,16 +73,21 @@ function save(next) {
   paint();
   return true;
 }
-function edit(row, fresh=false) {
-  const custom = fresh || row.id.startsWith("custom-");
-  choices(by("policyLibrary"),fresh ? "" : row.id);
-  by("policyEditor").dataset.id = fresh ? "" : row.id;
-  by("policyName").value = row.name;
-  by("policyRules").value = (row.rules.length || fresh ? row.rules : defaults).join("\n");
-  by("policyName").readOnly = by("policyRules").readOnly = !custom;
-  by("policyRemove").disabled = fresh || !custom;
-  by("policySave").textContent = custom ? "保存并启用" : "启用此规范";
-  by("policyMessage").textContent = custom ? "" : "内置模板只读，复制后可修改。";
+function edit(row) {
+  const library = by("policyLibrary");
+  const existing = row?.id?.startsWith("custom-");
+  const template = row?.id && !existing && row.id !== "default";
+  library.replaceChildren(new Option("不使用模板，直接填写", ""),
+    ...all().filter(item => item.id !== "default").map(item => new Option(item.name, item.id)));
+  library.value = existing || template ? row.id : "";
+  by("policyEditor").dataset.id = existing ? row.id : "";
+  by("policyName").value = template || row?.id === "default" ? "" : row?.name || "";
+  by("policyRules").value = (row?.rules || []).join("\n");
+  by("policyNew").hidden = !library.value;
+  by("policyCopy").hidden = by("policyRemove").hidden = !existing;
+  by("policyReset").hidden = current().id === "default";
+  by("policyMessage").textContent = template ? "规则已填入，可直接修改。留空名称可启用原模板。" : "";
+  by("policyName").required = !template;
 }
 export function openStandards() {
   load();
@@ -94,7 +99,7 @@ function review({detail:{task,events}}) {
   const policy = task?.review_profile;
   by("reviewApplied").textContent = !task ? "在协作看板选择任务后查看评审记录。" :
     policy ? "已锁定 · " + policy.name + " / " + policy.version :
-    events.some(e => e.type === "review_policy") ? "已锁定 · 通用工程规范" : "未记录自定义规范";
+    events.some(e => e.type === "review_policy") ? "基础审查 · 无附加业务规范" : "未记录自定义规范";
   const log = by("reviewLog");
   log.replaceChildren();
   for (const e of events) {
@@ -104,6 +109,8 @@ function review({detail:{task,events}}) {
       btn.type = "button";
       btn.dataset.artifact = e.output.id;
       btn.dataset.run = task.id;
+      btn.dataset.role = e.agent_id;
+      if (e.output.path) btn.dataset.path = e.output.path;
       btn.textContent = "查看评审报告 #" + e.output.id + " ↗";
       log.append(btn);
     } else if (["review_returned","review_passed","review_arbitration","decision_retry"].includes(e.type)) {
@@ -127,8 +134,11 @@ export function bindStandards() {
   by("policyClose").onclick = close;
   by("policyChoice").onchange = e => save({...data,selected:e.target.value});
   by("policyLibrary").onchange = e => edit(all().find(row => row.id === e.target.value));
-  by("policyNew").onclick = () => {edit({name:"",rules:[]},true);by("policyName").focus();};
-  by("policyCopy").onclick = () => edit({name:by("policyName").value.slice(0,58)+" · 副本", rules:by("policyRules").value.split("\n")},true);
+  by("policyNew").onclick = () => {edit();by("policyName").focus();};
+  by("policyCopy").onclick = () => edit({name:by("policyName").value.slice(0,58)+" · 副本", rules:by("policyRules").value.split("\n")});
+  by("policyReset").onclick = () => {
+    if (save({...data,selected:"default"})) close();
+  };
   by("policyRemove").onclick = () => {
     const id = by("policyEditor").dataset.id;
     if (!confirm("删除本机的这份规范？不影响已提交的任务。")) return;
@@ -136,14 +146,14 @@ export function bindStandards() {
   };
   by("policyEditor").onsubmit = e => {
     e.preventDefault();
-    let id = e.target.dataset.id;
-    if (presets.some(row => row.id === id)) {
-      if (save({...data,selected:id})) close();
-      return;
-    }
-    id ||= "custom-" + Date.now();
+    const id = e.target.dataset.id || "custom-" + Date.now();
     const name = by("policyName").value.trim();
     const rules = by("policyRules").value.split("\n").map(s => s.trim()).filter(Boolean);
+    const preset = presets.find(p => p.id === by("policyLibrary").value);
+    if (preset && !name && JSON.stringify(rules) === JSON.stringify(preset.rules)) {
+      if (save({...data, selected:preset.id})) close();
+      return;
+    }
     const row = {name,id,rules};
     const msg = by("policyMessage");
     if (!valid(row) || new Set(rules).size !== rules.length || [name,...rules].some(v => /[\p{C}\p{Zl}\p{Zp}]/u.test(v))) {
