@@ -166,6 +166,11 @@ els.agentQuickClose?.addEventListener("click", closeAgentQuickPanel);
 els.agentQuickEditorBtn?.addEventListener("click", openSelectedAgentEditor);
 els.authUserBtn?.addEventListener("click", () => (flowState.currentUser ? switchView("profile") : showAuthView("login")));
 els.loginForm?.addEventListener("submit", submitLogin);
+if (els.loginSubmitBtn) {
+  els.loginSubmitBtn.disabled = false;
+  els.loginSubmitBtn.textContent = "登录工作台";
+}
+setupAccess();
 els.registerForm?.addEventListener("submit", submitRegister);
 els.forgotForm?.addEventListener("submit", submitForgotPassword);
 els.profileForm?.addEventListener("submit", submitProfile);
@@ -245,6 +250,3 @@ connectBackend();
 syncBrowserProjectStateToDatabase();
 watchAppVersion();
 window.setInterval(watchAppVersion, 2500);
-
-
-setupAccess();

@@ -51,9 +51,19 @@ function Get-ServerProcess {
   }
 }
 
+function Test-LoginService {
+  try {
+    $m = Invoke-RestMethod -Uri "$BaseUrl/api/auth/methods" -TimeoutSec 3 -MaximumRedirection 0
+    return ($m.local -eq $true -and $m.key -is [bool] -and $m.google -is [bool])
+  } catch { return $false }
+}
+
 function Start-ServerHidden {
   $existing = Get-ServerProcess
   if ($existing) {
+    if (!(Test-LoginService)) {
+      throw "Incompatible service at $BaseUrl. Save work and close the old backend before restarting QuantumFlow."
+    }
     Write-Host "QuantumFlow service already running on $BaseUrl"
     return
   }
@@ -64,7 +74,11 @@ function Start-ServerHidden {
     -ArgumentList @("-m", "uvicorn", "server:app", "--host", $BindHost, "--port", "$AppPort") `
     -WorkingDirectory $Root `
     -WindowStyle Hidden | Out-Null
-  Start-Sleep -Seconds 4
+  for ($i=0; $i -lt 25; $i++) {
+    if (Test-LoginService) { return }
+    Start-Sleep -Milliseconds 400
+  }
+  throw "Login API not ready at $BaseUrl."
 }
 
 function Start-ServerForeground {
@@ -109,11 +123,10 @@ function Show-Status {
     return
   }
 
-  try {
-    $response = Invoke-WebRequest -Uri "$BaseUrl/api/app-version" -UseBasicParsing -TimeoutSec 4
-    Write-Host "QuantumFlow service is running: HTTP $($response.StatusCode) $BaseUrl"
-  } catch {
-    Write-Host "QuantumFlow process exists, but health check failed: $($_.Exception.Message)"
+  if (Test-LoginService) {
+    Write-Host "QuantumFlow login API ready: $BaseUrl"
+  } else {
+    Write-Host "Service detected but login API unavailable: $BaseUrl/api/auth/methods"
   }
 }
 

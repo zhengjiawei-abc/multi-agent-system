@@ -61,7 +61,7 @@
 #routeDialog #routeClose {font-size:25px;width:32px}
 @media(max-width:640px){#starField {opacity:.17}}
 
-#authShell :is(.entry-actions,#googleStart,#keyStart,#localStart,#localLogin,#serviceNotice,#localRoutes)[hidden] {display:none!important}
+#authShell :is(.entry-actions,#googleStart,#keyStart,#localLogin,#serviceNotice,#localRoutes)[hidden] {display:none!important}
 #authShell .entry-actions #googleStart[hidden] ~ #keyStart {background:#406ee0}
 #authShell #retryMethods {color:#a9c6ff;margin-left:8px}
 
@@ -71,3 +71,18 @@
 #googleSetup code {display:block;user-select:text;overflow-wrap:anywhere}
 #authShell #googleRecheck,#googleContinue {font-size:13px;color:#9fbeff}
 #authShell #googleRecheck {margin-top:10px}
+
+#authShell #loginPanel .auth-links {gap:10px;flex-wrap:wrap}
+#authShell #loginPanel [data-auth-view="register"] {color:#a9c6ff;font-weight:600}
+#authShell #loginPanel .entry-actions {padding:0;border:none;background:none;gap:10px}
+#authShell #loginPanel #keyStart {background:#222735;border:1px solid #424d66}
+#authShell #loginPanel #googleStart {background:#fafafa;color:#181a20}
+#authShell #loginPanel .auth-remember-row input {width:16px;height:16px;appearance:auto;accent-color:#5579ed}
+#authShell #loginPanel .auth-remember-row label {gap:8px}
+@media(max-height:820px){
+  #authShell {padding-block:18px}
+  #authShell #loginPanel {gap:12px}
+  #authShell #loginPanel h1 {margin:0 0 6px}
+  #authShell #loginPanel .flow-symbol {width:40px}
+  #authShell #localLogin {padding:16px}
+}

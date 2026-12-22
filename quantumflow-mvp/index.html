@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>QuantumFlow Desktop</title>
-    <link rel="stylesheet" href="/styles.css?v=20261221-modules" />
+    <link rel="stylesheet" href="/styles.css?v=20261222-login" />
   </head>
   <body class="auth-mode">
     <header class="desktop-chrome" id="desktopChrome" aria-label="QuantumFlow desktop titlebar">
@@ -34,6 +34,21 @@
               </g>
             </svg>
             <h1>欢迎使用 QuantumFlow</h1>
+            <div id="localLogin">
+            <form class="auth-form" id="loginForm">
+              <label><span>账号 / 邮箱 / 手机 / 显示名</span><input id="loginAccount" type="text" autocomplete="username" /></label>
+              <label><span>密码</span><input id="loginPassword" type="password" autocomplete="current-password" /></label>
+              <div class="auth-remember-row">
+                <label><input id="rememberAccount" type="checkbox" checked /> <span>记住账号</span></label>
+              </div>
+              <button id="loginSubmitBtn" type="submit" disabled>正在加载登录组件…</button>
+            </form>
+            <div class="auth-links">
+              <button type="button" data-auth-view="register">首次使用？注册账号</button>
+              <button type="button" id="localRoutes" data-routes>配置模型链路</button>
+              <button type="button" data-auth-view="forgot">忘记密码</button>
+            </div>
+            </div>
             <div class="entry-actions" hidden>
             <button id="googleStart" disabled hidden type="button"><b aria-hidden="true">G</b>使用 Google 账号继续</button>
             <a id="googleContinue" hidden target="_blank" rel="noopener noreferrer">浏览器没有打开？继续 Google 授权 ↗</a>
@@ -49,22 +64,6 @@
               <code>http://127.0.0.1:8765/api/auth/google/callback</code>
               <button type="button" id="googleRecheck">重新检测</button>
             </details>
-            </div>
-            <button type="button" id="localStart" aria-controls="localLogin">使用本地账号登录或注册</button>
-            <div id="localLogin" hidden>
-            <form class="auth-form" id="loginForm">
-              <label><span>账号 / 邮箱 / 手机 / 显示名</span><input id="loginAccount" type="text" autocomplete="username" /></label>
-              <label><span>密码</span><input id="loginPassword" type="password" autocomplete="current-password" /></label>
-              <div class="auth-remember-row">
-                <label><input id="rememberAccount" type="checkbox" checked /> <span>记住账号</span></label>
-              </div>
-              <button id="loginSubmitBtn" type="submit">进入工作台</button>
-            </form>
-            <div class="auth-links">
-              <button type="button" data-auth-view="register">注册新账号</button>
-              <button type="button" id="localRoutes" data-routes>配置模型链路</button>
-              <button type="button" data-auth-view="forgot">忘记密码</button>
-            </div>
             </div>
           </article>
 
@@ -956,7 +955,7 @@
       </div>
       <pre tabindex="0" hidden><code id="artifactBody"></code></pre>
     </dialog>
-    <script type="module" src="/app.js?v=20261221-modules"></script>
+    <script type="module" src="/app.js?v=20261222-login"></script>
   <dialog id="policyDialog" aria-labelledby="policyHeading">
     <form id="policyEditor">
       <header><div><small>代码审查者</small><h2 id="policyHeading">公司与业务规范</h2></div>

@@ -39,24 +39,36 @@ function saveZoomFactor(value) {
   return config.window.zoomFactor;
 }
 
-function waitForServer(url, timeoutMs = 8000) {
-  const startedAt = Date.now();
-  return new Promise((resolve) => {
-    const check = () => {
-      const req = http.get(url, (res) => {
-        res.resume();
-        resolve(true);
+async function waitForServer(url, timeoutMs = 8000) {
+  const deadline = Date.now() + timeoutMs;
+  do {
+    const status = await new Promise(resolve => {
+      const req = http.get(url, res => {
+        let body = "";
+        res.setEncoding("utf8");
+        res.on("error", () => resolve("invalid"));
+        res.on("data", chunk => {
+          body += chunk;
+          if (body.length > 8192) { resolve("invalid"); res.destroy(); }
+        });
+        res.on("end", () => {
+          try {
+            const methods = JSON.parse(body);
+            if (res.statusCode === 200 && methods.local === true &&
+                typeof methods.key === "boolean" && typeof methods.google === "boolean") {
+              return resolve("ready");
+            }
+          } catch {}
+          resolve("invalid");
+        });
       });
-      req.on("error", () => {
-        if (Date.now() - startedAt > timeoutMs) resolve(false);
-        else setTimeout(check, 350);
-      });
-      req.setTimeout(800, () => {
-        req.destroy();
-      });
-    };
-    check();
-  });
+      req.on("error", err => resolve(err.code === "ECONNREFUSED" ? "offline" : "invalid"));
+      req.setTimeout(2000, () => req.destroy());
+    });
+    if (status !== "offline") return status;
+    await new Promise(done => setTimeout(done, 300));
+  } while (Date.now() < deadline);
+  return "offline";
 }
 
 function startServer() {
@@ -153,10 +165,16 @@ ipcMain.handle("zoom:set", (event, value) => {
 app.whenReady().then(async () => {
   const config = readDesktopConfig();
   const port = config.port || 8765;
-  const alive = await waitForServer(`http://127.0.0.1:${port}/api/app-version`, 1200);
-  if (!alive) startServer();
-  if (!alive && !(await waitForServer("http://127.0.0.1:" + port + "/api/app-version", 15000))) {
-    dialog.showErrorBox("QuantumFlow", "服务未能启动。请通过 start_desktop.bat 检查 Python 环境及端口。");
+  const url = `http://127.0.0.1:${port}/api/auth/methods`;
+  let state = await waitForServer(url, 900);
+  if (state === "offline") {
+    startServer();
+    state = await waitForServer(url, 15000);
+  }
+  if (state !== "ready") {
+    dialog.showErrorBox("QuantumFlow", state === "invalid"
+      ? `端口 ${port} 的服务未通过登录接口检查。请保存任务并关闭旧服务，再重新启动 QuantumFlow。`
+      : "服务启动超时，请检查 Python 环境和端口。");
     if (serverProcess) serverProcess.kill();
     app.quit();
     return;

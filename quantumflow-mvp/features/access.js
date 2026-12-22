@@ -66,10 +66,6 @@ export function setupAccess() {
     dialog.showModal();
   }
   by("keyStart").onclick = () => open(true);
-  by("localStart").onclick = () => {
-    by("localLogin").hidden = !by("localLogin").hidden;
-    if (!by("localLogin").hidden) by("loginAccount").focus();
-  };
   document.querySelectorAll("[data-routes]").forEach(button => {
     button.onclick = () => open(false);
   });
@@ -174,8 +170,6 @@ export function setupAccess() {
     setup.hidden = !methods.setup;
     const localOnly = start.hidden && keyButton.hidden;
     start.parentElement.hidden = localOnly && setup.hidden;
-    by("localStart").hidden = localOnly;
-    if (localOnly) by("localLogin").hidden = false;
     by("localRoutes").hidden = !methods.key || !window.isSecureContext;
     const message = methods.message || (keyButton.hidden ? "使用 API Key 请在本机打开工作台。" : "");
     by("methodMessage").textContent = message;

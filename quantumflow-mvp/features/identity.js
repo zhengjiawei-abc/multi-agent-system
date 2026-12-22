@@ -32,7 +32,6 @@ export function showAuthView(view = "login", push = true) {
     register: els.registerPanel,
     forgot: els.forgotPanel,
   };
-  if (view === "login") document.getElementById("localLogin").hidden = !document.getElementById("localStart").hidden;
   const target = panels[view] ? view : "login";
   Object.entries(panels).forEach(([key, panel]) => panel?.classList.toggle("active", key === target));
   els.authShell?.classList.add("active");
